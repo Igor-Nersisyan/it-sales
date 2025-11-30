@@ -154,7 +154,7 @@ export default function Trainer() {
             return (
               <Card 
                 key={level} 
-                className={`cursor-pointer hover-elevate border-2 transition-all ${levelData.color}`}
+                className={`relative cursor-pointer hover-elevate border-2 transition-all ${levelData.color}`}
                 onClick={() => startLevel(level)}
                 data-testid={`level-card-${level}`}
               >
