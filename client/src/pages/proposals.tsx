@@ -262,7 +262,7 @@ ${result.conclusion}
                   <div className="grid gap-4">
                     {result.benefits.map((benefit, index) => (
                       <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 border border-accent/30">
-                        <div className="h-9 w-9 shrink-0 rounded-full bg-primary text-primary-foreground text-base font-bold benefit-number">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-base font-bold" style={{lineHeight: '1'}}>
                           {index + 1}
                         </div>
                         <p className="text-foreground leading-relaxed text-base">{benefit}</p>
@@ -621,7 +621,7 @@ ${result.conclusion}
                       <div className="grid gap-4">
                         {result.benefits.map((benefit, index) => (
                           <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 hover:bg-accent/70 dark:hover:bg-accent/20 transition-colors">
-                            <div className="h-8 w-8 shrink-0 rounded-full bg-primary text-primary-foreground text-sm font-bold benefit-number">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold" style={{lineHeight: '1'}}>
                               {index + 1}
                             </div>
                             <p className="text-foreground leading-relaxed">{benefit}</p>
