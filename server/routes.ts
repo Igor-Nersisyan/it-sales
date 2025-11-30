@@ -195,11 +195,18 @@ export async function registerRoutes(
       const baseScenarioPrompt = PROMPTS.scriptGeneration.scenarios[scenarioType];
       
       // Build personalized prompt with company context
-      const userPrompt = PROMPTS.scriptGeneration.buildUserPrompt(baseScenarioPrompt, {
-        companyDescription,
-        keyUSPs,
-        possibleObjections,
-      });
+      let userPrompt = baseScenarioPrompt;
+      if (companyDescription) {
+        userPrompt += `\n\nОписание компании/услуги: ${companyDescription}`;
+      }
+      if (keyUSPs) {
+        userPrompt += `\n\nОсновные УТП (преимущества): ${keyUSPs}`;
+      }
+      if (possibleObjections) {
+        userPrompt += `\n\nВозможные возражения клиента, на которые нужно подготовить ответы: ${possibleObjections}`;
+      }
+
+      console.log("Script generation request:", { scenarioType, companyDescription, keyUSPs, possibleObjections });
 
       const response = await openai.chat.completions.create({
         model: "gpt-5",
@@ -211,7 +218,10 @@ export async function registerRoutes(
         max_completion_tokens: 3000,
       });
 
-      const rawResult = parseJsonSafe(response.choices[0]?.message?.content, {});
+      const gptResponse = response.choices[0]?.message?.content;
+      console.log("GPT response for script:", gptResponse);
+
+      const rawResult = parseJsonSafe(gptResponse, {});
       
       const scenarioTitles = {
         cold_call: "Холодный звонок",

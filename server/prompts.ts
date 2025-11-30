@@ -93,23 +93,6 @@ export const PROMPTS = {
       inbound_lead: "Создай скрипт для обработки входящей заявки с сайта. Клиент уже заинтересован, нужно выявить потребности и закрыть на следующий шаг.",
       lost_client: "Создай скрипт для возврата потерянного клиента. Нужно выяснить причину ухода и предложить новые условия.",
     },
-    buildUserPrompt: (scenarioPrompt: string, context?: { companyDescription?: string; keyUSPs?: string; possibleObjections?: string }) => {
-      let prompt = scenarioPrompt;
-      
-      if (context?.companyDescription) {
-        prompt += `\n\nОписание компании/услуги: ${context.companyDescription}`;
-      }
-      
-      if (context?.keyUSPs) {
-        prompt += `\n\nОсновные УТП (преимущества): ${context.keyUSPs}`;
-      }
-      
-      if (context?.possibleObjections) {
-        prompt += `\n\nВозможные возражения клиента, на которые нужно подготовить ответы: ${context.possibleObjections}`;
-      }
-      
-      return prompt;
-    },
   },
 
   // Manager Training Chatbot
