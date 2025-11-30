@@ -50,6 +50,7 @@ export default function Proposals() {
       computerCount: 10,
       serverCount: 1,
       painPoints: "",
+      mustMention: "",
     },
   });
 
@@ -349,6 +350,31 @@ ${result.conclusion}
                         </FormControl>
                         <FormDescription>
                           Чем подробнее, тем лучше будет КП
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="mustMention"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4" />
+                          Что обязательно упомянуть
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Перечислите, что важно включить в КП...&#10;&#10;Например: наши преимущества, условия обслуживания, гарантии, SLA"
+                            className="min-h-24 resize-none"
+                            {...field}
+                            data-testid="input-must-mention"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Опционально. Ваши условия, преимущества, гарантии и т.д.
                         </FormDescription>
                         <FormMessage />
                       </FormItem>

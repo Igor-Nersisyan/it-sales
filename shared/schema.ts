@@ -33,6 +33,7 @@ export const proposalRequestSchema = z.object({
   computerCount: z.union([z.number().min(1, "At least 1 computer required"), z.literal("unknown")]),
   serverCount: z.union([z.number().min(0, "Server count must be 0 or more"), z.literal("unknown")]),
   painPoints: z.string().min(10, "Please describe the pain points"),
+  mustMention: z.string().optional(),
 });
 
 export type ProposalRequest = z.infer<typeof proposalRequestSchema>;

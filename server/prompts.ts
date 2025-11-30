@@ -58,12 +58,12 @@ export const PROMPTS = {
   "benefits": ["выгода 1", "выгода 2", "выгода 3"],
   "conclusion": "заключение с призывом к действию"
 }`,
-    user: (data: { companyName: string; computerCount: number | string; serverCount: number | string; painPoints: string }) =>
+    user: (data: { companyName: string; computerCount: number | string; serverCount: number | string; painPoints: string; mustMention?: string }) =>
       `Создай коммерческое предложение для:
 Компания: ${data.companyName}
 Количество компьютеров: ${typeof data.computerCount === "string" ? data.computerCount : data.computerCount}
 Количество серверов: ${typeof data.serverCount === "string" ? data.serverCount : data.serverCount}
-Основные боли клиента: ${data.painPoints}`,
+Основные боли клиента: ${data.painPoints}${data.mustMention ? `\nОбязательно упомянуть в КП: ${data.mustMention}` : ""}`,
   },
 
   // Sales Scripts Generator
