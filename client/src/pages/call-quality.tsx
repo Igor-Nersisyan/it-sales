@@ -296,9 +296,11 @@ export default function CallQuality() {
           }
           
           return `
-            <div style="margin-bottom: 16px; padding: 12px; background-color: ${colors.bg}; border-left: 4px solid ${colors.border}; border-radius: 4px; break-inside: avoid;">
-              <div style="color: ${colors.text}; font-weight: bold; margin-bottom: 6px; font-size: 14px;">${speaker}</div>
-              <div style="color: ${colors.text}; font-size: 13px; line-height: 1.5;">${textHtml}</div>
+            <div style="margin-bottom: 16px; break-inside: avoid; page-break-inside: avoid;">
+              <div style="padding: 12px; background-color: ${colors.bg}; border-left: 4px solid ${colors.border}; border-radius: 4px;">
+                <div style="color: ${colors.text}; font-weight: bold; margin-bottom: 6px; font-size: 14px;">${speaker}</div>
+                <div style="color: ${colors.text}; font-size: 13px; line-height: 1.5; word-wrap: break-word;">${textHtml}</div>
+              </div>
             </div>
           `;
         } else {
@@ -316,10 +318,12 @@ export default function CallQuality() {
     const checklistHtml = checklistItems.map(item => {
       const itemData = result.checklist[item.key];
       return `
-        <div style="margin-bottom: 14px; padding: 8px; border-left: 3px solid ${itemData.passed ? "#22c55e" : "#ef4444"}; break-inside: avoid;">
-          <div style="font-weight: bold; margin-bottom: 4px;">${item.label}</div>
-          <div style="color: #666; font-size: 14px;">Статус: ${itemData.passed ? "✓ Пройдено" : "✗ Не пройдено"}</div>
-          ${itemData.comment ? `<div style="color: #666; font-size: 14px; margin-top: 4px;">${itemData.comment}</div>` : ""}
+        <div style="margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid;">
+          <div style="padding: 8px; border-left: 3px solid ${itemData.passed ? "#22c55e" : "#ef4444"};">
+            <div style="font-weight: bold; margin-bottom: 4px;">${item.label}</div>
+            <div style="color: #666; font-size: 14px;">Статус: ${itemData.passed ? "✓ Пройдено" : "✗ Не пройдено"}</div>
+            ${itemData.comment ? `<div style="color: #666; font-size: 14px; margin-top: 4px;">${itemData.comment}</div>` : ""}
+          </div>
         </div>
       `;
     }).join("");
@@ -329,31 +333,31 @@ export default function CallQuality() {
 
     container.innerHTML = `
       <div style="font-size: 16px; line-height: 1.6;">
-        <div style="break-inside: avoid; margin-bottom: 40px;">
+        <div style="break-inside: avoid; page-break-inside: avoid; margin-bottom: 40px;">
           <h1 style="font-size: 28px; font-weight: bold; margin-bottom: 24px; border-bottom: 2px solid #000; padding-bottom: 12px;">Анализ качества звонка</h1>
           
-          <div style="margin-bottom: 24px; padding: 16px; background: #f5f5f5; border-radius: 8px;">
+          <div style="margin-bottom: 24px; padding: 16px; background: #f5f5f5; border-radius: 8px; break-inside: avoid; page-break-inside: avoid;">
             <div style="font-size: 20px; font-weight: bold; margin-bottom: 8px;">Оценка: ${result.score} из 10 баллов</div>
             <div style="color: #666;">${result.feedback}</div>
           </div>
         </div>
 
         <div style="margin-bottom: 40px;">
-          <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 16px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">Чек-лист критериев</h2>
-          <div style="break-inside: avoid;">
+          <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 16px; border-bottom: 1px solid #ddd; padding-bottom: 8px; break-inside: avoid; page-break-inside: avoid;">Чек-лист критериев</h2>
+          <div>
             ${checklistHtml}
           </div>
         </div>
 
         <div style="margin-bottom: 40px;">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; break-inside: avoid;">
-            <div>
+          <div style="display: block;">
+            <div style="margin-bottom: 20px; break-inside: avoid; page-break-inside: avoid;">
               <h3 style="font-size: 16px; font-weight: bold; color: #22c55e; margin-bottom: 12px;">Сильные стороны</h3>
               <ul style="list-style: none; padding: 0; margin: 0;">
                 ${strengthsHtml}
               </ul>
             </div>
-            <div>
+            <div style="break-inside: avoid; page-break-inside: avoid;">
               <h3 style="font-size: 16px; font-weight: bold; color: #ef4444; margin-bottom: 12px;">Рекомендации по улучшению</h3>
               <ul style="list-style: none; padding: 0; margin: 0;">
                 ${improvementsHtml}
@@ -363,7 +367,7 @@ export default function CallQuality() {
         </div>
 
         <div>
-          <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 16px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">Расшифровка диалога</h2>
+          <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 16px; border-bottom: 1px solid #ddd; padding-bottom: 8px; break-inside: avoid; page-break-inside: avoid;">Расшифровка диалога</h2>
           <div style="padding: 16px;">
             ${transcriptLines}
           </div>

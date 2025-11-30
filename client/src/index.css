@@ -178,11 +178,20 @@ body {
   .hover-elevate:hover:not(.no-default-hover-elevate)::after,
   .active-elevate:active:not(.no-default-active-elevate)::after {
     background-color: var(--elevate-1);
+    opacity: 1;
   }
 
   .hover-elevate-2:hover:not(.no-default-hover-elevate)::after,
   .active-elevate-2:active:not(.no-default-active-elevate)::after {
     background-color: var(--elevate-2);
+    opacity: 1;
+  }
+
+  .hover-elevate::after,
+  .hover-elevate-2::after,
+  .active-elevate::after,
+  .active-elevate-2::after {
+    opacity: 0;
   }
 
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
