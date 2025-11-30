@@ -29,7 +29,9 @@ import {
   CheckCircle2,
   Copy,
   Check,
-  Sparkles
+  Sparkles,
+  Maximize2,
+  X
 } from "lucide-react";
 import { proposalRequestSchema, type ProposalRequest, type ProposalResult } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -39,6 +41,7 @@ export default function Proposals() {
   const [copied, setCopied] = useState(false);
   const [computerUnknown, setComputerUnknown] = useState(false);
   const [serverUnknown, setServerUnknown] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const form = useForm<ProposalRequest>({
     resolver: zodResolver(proposalRequestSchema),
@@ -95,8 +98,104 @@ ${result.conclusion}
     setTimeout(() => setCopied(false), 2000);
   };
 
+  if (isFullscreen && result) {
+    return (
+      <div className="fixed inset-0 bg-background z-50 flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b">
+          <h2 className="text-xl font-semibold">{result.title}</h2>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={copyToClipboard}
+              data-testid="copy-proposal-button-fullscreen"
+            >
+              {copied ? (
+                <><Check className="h-4 w-4 mr-2" /> Скопировано</>
+              ) : (
+                <><Copy className="h-4 w-4 mr-2" /> Копировать</>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setIsFullscreen(false)}
+              data-testid="button-exit-fullscreen"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-auto">
+          <div className="p-8">
+            <ScrollArea className="h-full pr-4">
+              <div className="space-y-6 max-w-3xl" data-testid="proposal-content-fullscreen">
+                <div>
+                  <p className="text-muted-foreground leading-relaxed">
+                    {result.introduction}
+                  </p>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <h3 className="font-semibold text-lg mb-3">Анализ ситуации</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    {result.problemAnalysis}
+                  </p>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <h3 className="font-semibold text-lg mb-3">Наше решение</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    {result.solution}
+                  </p>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <h3 className="font-semibold text-lg mb-3">Стоимость</h3>
+                  <p className="text-muted-foreground leading-relaxed">
+                    {result.pricing}
+                  </p>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <h3 className="font-semibold text-lg mb-4">Ваши выгоды</h3>
+                  <div className="space-y-3">
+                    {result.benefits.map((benefit, index) => (
+                      <div key={index} className="flex items-start gap-3">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-medium">
+                          {index + 1}
+                        </div>
+                        <p className="text-muted-foreground">{benefit}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="p-4 rounded-lg bg-muted/50">
+                  <p className="text-muted-foreground leading-relaxed">
+                    {result.conclusion}
+                  </p>
+                </div>
+              </div>
+            </ScrollArea>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-8 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">
           Создание КП для IT-услуг
@@ -312,18 +411,29 @@ ${result.conclusion}
                     {result.title}
                   </CardTitle>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={copyToClipboard}
-                  data-testid="copy-proposal-button"
-                >
-                  {copied ? (
-                    <><Check className="h-4 w-4 mr-2" /> Скопировано</>
-                  ) : (
-                    <><Copy className="h-4 w-4 mr-2" /> Копировать</>
-                  )}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsFullscreen(true)}
+                    data-testid="button-fullscreen"
+                  >
+                    <Maximize2 className="h-4 w-4 mr-2" />
+                    На весь экран
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={copyToClipboard}
+                    data-testid="copy-proposal-button"
+                  >
+                    {copied ? (
+                      <><Check className="h-4 w-4 mr-2" /> Скопировано</>
+                    ) : (
+                      <><Copy className="h-4 w-4 mr-2" /> Копировать</>
+                    )}
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 <ScrollArea className="h-[600px] pr-4">

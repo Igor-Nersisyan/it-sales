@@ -71,7 +71,7 @@ export default function Trainer() {
   }, [messages]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] max-w-3xl mx-auto">
+    <div className="flex flex-col h-[calc(100vh-8rem)]">
       <div className="mb-6">
         <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">
           Тренажёр менеджера
