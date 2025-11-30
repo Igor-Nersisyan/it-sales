@@ -7,6 +7,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { 
   Send, 
   Loader2, 
@@ -23,15 +30,24 @@ const INITIAL_MESSAGE: ChatMessage = {
   content: "Слушаю вас, что вы хотели? У нас уже есть сисадмин.",
 };
 
+type Difficulty = "easy" | "medium" | "hard";
+
+const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+  easy: "Легко - дружелюбный клиент",
+  medium: "Средне - скептичный клиент",
+  hard: "Сложно - очень враждебный клиент",
+};
+
 export default function Trainer() {
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState("");
+  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const chatMutation = useMutation({
     mutationFn: async (allMessages: ChatMessage[]) => {
-      const response = await apiRequest("POST", "/api/chat", { messages: allMessages });
+      const response = await apiRequest("POST", "/api/chat", { messages: allMessages, difficulty });
       return await response.json() as ChatResponse;
     },
     onSuccess: (data) => {
@@ -61,6 +77,12 @@ export default function Trainer() {
     setInput("");
   };
 
+  const handleDifficultyChange = (newDifficulty: string) => {
+    setDifficulty(newDifficulty as Difficulty);
+    setMessages([INITIAL_MESSAGE]);
+    setInput("");
+  };
+
   useEffect(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector("[data-radix-scroll-area-viewport]");
@@ -79,6 +101,19 @@ export default function Trainer() {
         <p className="text-muted-foreground mt-2">
           Отработайте навыки продаж в диалоге со скептичным клиентом
         </p>
+        <div className="mt-4 flex items-center gap-3">
+          <label htmlFor="difficulty" className="text-sm font-medium">Уровень сложности:</label>
+          <Select value={difficulty} onValueChange={handleDifficultyChange}>
+            <SelectTrigger className="w-80" data-testid="select-difficulty">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="easy">{DIFFICULTY_LABELS.easy}</SelectItem>
+              <SelectItem value="medium">{DIFFICULTY_LABELS.medium}</SelectItem>
+              <SelectItem value="hard">{DIFFICULTY_LABELS.hard}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <Card className="flex-1 flex flex-col overflow-hidden">

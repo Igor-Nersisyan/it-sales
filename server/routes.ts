@@ -344,7 +344,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.speakerIdentification.system },
           { role: "user", content: PROMPTS.speakerIdentification.user(transcript) },
@@ -386,14 +386,16 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
       }
 
-      const { messages } = parsed.data;
+      const { messages, difficulty = "medium" } = parsed.data;
       
       if (messages.length > 50) {
         return res.status(400).json({ error: "Too many messages. Start a new conversation." });
       }
 
+      const systemPrompt = PROMPTS.trainerChat[difficulty as keyof typeof PROMPTS.trainerChat];
+
       const openaiMessages = [
-        { role: "system" as const, content: PROMPTS.trainerChat.system },
+        { role: "system" as const, content: systemPrompt },
         ...messages.map((m) => ({
           role: m.role as "user" | "assistant",
           content: m.content,
@@ -401,7 +403,7 @@ export async function registerRoutes(
       ];
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4.1",
         messages: openaiMessages,
         max_completion_tokens: 500,
       });
