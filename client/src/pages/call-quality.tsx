@@ -24,6 +24,7 @@ import {
   Download
 } from "lucide-react";
 import { jsPDF } from "jspdf";
+import html2canvas from "html2canvas";
 import type { CallAnalysisResult } from "@shared/schema";
 
 // Speaker colors for visual distinction
@@ -240,6 +241,20 @@ export default function CallQuality() {
     if (!result) return;
 
     try {
+      const element = document.getElementById("pdf-content");
+      if (!element) {
+        console.error("PDF content element not found");
+        return;
+      }
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        logging: false,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        allowTaint: true,
+      });
+
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
@@ -248,106 +263,53 @@ export default function CallQuality() {
 
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pageWidth - 20;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      let yOffset = 0;
+      let pageNum = 0;
+
+      while (yOffset < imgHeight) {
+        if (pageNum > 0) pdf.addPage();
+
+        const sliceHeight = Math.min(pageHeight - 20, imgHeight - yOffset);
+        const sourceY = (yOffset / imgHeight) * canvas.height;
+        const sourceHeight = (sliceHeight / imgHeight) * canvas.height;
+
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = sourceHeight;
+        const tempCtx = tempCanvas.getContext("2d");
+        if (tempCtx) {
+          tempCtx.drawImage(canvas, 0, sourceY, canvas.width, sourceHeight, 0, 0, canvas.width, sourceHeight);
+          const imgData = tempCanvas.toDataURL("image/png");
+          pdf.addImage(imgData, "PNG", 10, 10, imgWidth, sliceHeight);
+        }
+
+        yOffset += sliceHeight;
+        pageNum++;
+      }
+
+      // Add transcript at the end
+      pdf.addPage();
+      let yPos = 10;
+      const lineHeight = 4;
+      const pageW = pdf.internal.pageSize.getWidth();
       const margin = 10;
-      let yPosition = margin;
 
-      const addPageIfNeeded = (extraHeight: number) => {
-        if (yPosition + extraHeight > pageHeight - margin) {
-          pdf.addPage();
-          yPosition = margin;
-          return true;
-        }
-        return false;
-      };
-
-      // Title
-      pdf.setFontSize(18);
-      pdf.text("Анализ качества звонка", margin, yPosition);
-      yPosition += 12;
-
-      // Score
       pdf.setFontSize(12);
-      pdf.text(`Оценка: ${result.score}/10`, margin, yPosition);
-      yPosition += 10;
-
-      // Feedback
-      pdf.setFontSize(11);
-      pdf.text("Общий комментарий:", margin, yPosition);
-      yPosition += 6;
-      const feedbackLines = pdf.splitTextToSize(result.feedback, pageWidth - 2 * margin);
-      pdf.setFontSize(10);
-      pdf.text(feedbackLines, margin, yPosition);
-      yPosition += feedbackLines.length * 5 + 10;
-
-      addPageIfNeeded(15);
-
-      // Checklist
-      pdf.setFontSize(12);
-      pdf.text("Чек-лист:", margin, yPosition);
-      yPosition += 8;
-
-      pdf.setFontSize(10);
-      for (const item of checklistItems) {
-        const itemData = result.checklist[item.key];
-        const status = itemData.passed ? "✓" : "✗";
-        addPageIfNeeded(12);
-        
-        pdf.text(`${status} ${item.label}: ${itemData.passed ? "ОК" : "Нет"}`, margin + 2, yPosition);
-        yPosition += 5;
-
-        if (itemData.comment) {
-          const commentLines = pdf.splitTextToSize(itemData.comment, pageWidth - 2 * margin - 4);
-          pdf.setFontSize(9);
-          pdf.text(commentLines, margin + 4, yPosition);
-          yPosition += commentLines.length * 4 + 2;
-          pdf.setFontSize(10);
-        }
-      }
-
-      yPosition += 5;
-      addPageIfNeeded(12);
-
-      // Strengths
-      pdf.setFontSize(12);
-      pdf.text("Сильные стороны:", margin, yPosition);
-      yPosition += 8;
-      pdf.setFontSize(10);
-      for (const strength of result.strengths) {
-        addPageIfNeeded(8);
-        const lines = pdf.splitTextToSize(`• ${strength}`, pageWidth - 2 * margin - 2);
-        pdf.text(lines, margin + 2, yPosition);
-        yPosition += lines.length * 4 + 2;
-      }
-
-      yPosition += 5;
-      addPageIfNeeded(12);
-
-      // Improvements
-      pdf.setFontSize(12);
-      pdf.text("Рекомендации по улучшению:", margin, yPosition);
-      yPosition += 8;
-      pdf.setFontSize(10);
-      for (const improvement of result.improvements) {
-        addPageIfNeeded(8);
-        const lines = pdf.splitTextToSize(`• ${improvement}`, pageWidth - 2 * margin - 2);
-        pdf.text(lines, margin + 2, yPosition);
-        yPosition += lines.length * 4 + 2;
-      }
-
-      yPosition += 5;
-      addPageIfNeeded(12);
-
-      // Transcript
-      pdf.setFontSize(12);
-      pdf.text("Расшифровка диалога:", margin, yPosition);
-      yPosition += 8;
+      pdf.text("Расшифровка диалога", margin, yPos);
+      yPos += 10;
 
       pdf.setFontSize(9);
-      const transcriptLines = pdf.splitTextToSize(content, pageWidth - 2 * margin);
+      const transcriptLines = pdf.splitTextToSize(content, pageW - 2 * margin);
       for (const line of transcriptLines) {
-        addPageIfNeeded(5);
-        pdf.text(line, margin, yPosition);
-        yPosition += 4;
+        if (yPos > pageHeight - margin) {
+          pdf.addPage();
+          yPos = margin;
+        }
+        pdf.text(line, margin, yPos);
+        yPos += lineHeight;
       }
 
       pdf.save(`call-analysis-${new Date().toISOString().split('T')[0]}.pdf`);
