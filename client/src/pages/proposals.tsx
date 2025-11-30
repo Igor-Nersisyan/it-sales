@@ -33,9 +33,7 @@ import {
   Maximize2,
   X,
   Download,
-  TrendingUp,
-  Checkmark,
-  ArrowRight
+  TrendingUp
 } from "lucide-react";
 import { proposalRequestSchema, type ProposalRequest, type ProposalResult } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -113,38 +111,82 @@ ${result.conclusion}
     try {
       setIsExporting(true);
       
-      // Add data attribute for PDF-specific CSS
-      pdfContentRef.current.setAttribute('data-pdf-export', 'true');
-      
-      const canvas = await html2canvas(pdfContentRef.current, {
-        scale: 2,
-        backgroundColor: "#ffffff",
-        logging: false,
-      });
-      
-      // Remove data attribute
-      pdfContentRef.current.removeAttribute('data-pdf-export');
-      
-      const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
         format: "a4",
       });
       
-      const imgWidth = 210;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-      let position = 0;
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 15;
+      const contentWidth = pageWidth - margin * 2;
+      const maxContentHeight = pageHeight - margin * 2;
       
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      heightLeft -= 297;
+      let currentY = margin;
       
-      while (heightLeft >= 0.5) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-        heightLeft -= 297;
+      const sections = pdfContentRef.current.querySelectorAll('[data-pdf-section]');
+      
+      for (let i = 0; i < sections.length; i++) {
+        const section = sections[i] as HTMLElement;
+        
+        const canvas = await html2canvas(section, {
+          scale: 2,
+          backgroundColor: "#ffffff",
+          logging: false,
+        });
+        
+        const imgData = canvas.toDataURL("image/png");
+        const imgWidth = contentWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        
+        if (currentY + imgHeight > pageHeight - margin && currentY > margin) {
+          pdf.addPage();
+          currentY = margin;
+        }
+        
+        if (imgHeight > maxContentHeight) {
+          let remainingHeight = imgHeight;
+          let sourceY = 0;
+          
+          while (remainingHeight > 0) {
+            const availableHeight = currentY === margin ? maxContentHeight : pageHeight - margin - currentY;
+            const heightToDraw = Math.min(remainingHeight, availableHeight);
+            
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            const sourceHeightPx = (heightToDraw / imgHeight) * canvas.height;
+            const sourceYPx = (sourceY / imgHeight) * canvas.height;
+            
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = sourceHeightPx;
+            
+            if (tempCtx) {
+              tempCtx.drawImage(
+                canvas,
+                0, sourceYPx,
+                canvas.width, sourceHeightPx,
+                0, 0,
+                canvas.width, sourceHeightPx
+              );
+              
+              const tempImgData = tempCanvas.toDataURL("image/png");
+              pdf.addImage(tempImgData, "PNG", margin, currentY, imgWidth, heightToDraw);
+            }
+            
+            remainingHeight -= heightToDraw;
+            sourceY += heightToDraw;
+            currentY += heightToDraw;
+            
+            if (remainingHeight > 0) {
+              pdf.addPage();
+              currentY = margin;
+            }
+          }
+        } else {
+          pdf.addImage(imgData, "PNG", margin, currentY, imgWidth, imgHeight);
+          currentY += imgHeight + 8;
+        }
       }
       
       const fileName = `КП_${result.title.replace(/[^а-яА-Я0-9]/g, "_")}_${new Date().toLocaleDateString().replace(/\//g, "-")}.pdf`;
@@ -571,15 +613,22 @@ ${result.conclusion}
               <CardContent>
                 <ScrollArea className="h-[600px] pr-4">
                   <div className="space-y-8 pr-4 pl-2" data-testid="proposal-content" ref={pdfContentRef}>
+                    {/* Title */}
+                    <div data-pdf-section className="pb-2">
+                      <h1 style={{fontSize: '24px', fontWeight: 'bold', color: 'var(--foreground)', margin: 0}}>
+                        {result.title}
+                      </h1>
+                    </div>
+
                     {/* Introduction */}
-                    <div className="border-l-4 border-l-primary pl-6 py-2">
+                    <div data-pdf-section className="border-l-4 border-l-primary pl-6 py-2">
                       <p className="text-foreground leading-relaxed text-base">
                         {result.introduction}
                       </p>
                     </div>
 
                     {/* Problem Analysis Section */}
-                    <div className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
+                    <div data-pdf-section className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
                       <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
                         <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(254, 226, 226)', borderRadius: '8px', flexShrink: 0}}>
                           <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
@@ -592,7 +641,7 @@ ${result.conclusion}
                     </div>
 
                     {/* Solution Section */}
-                    <div className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
+                    <div data-pdf-section className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
                       <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
                         <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(219, 234, 254)', borderRadius: '8px', flexShrink: 0}}>
                           <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
@@ -605,7 +654,7 @@ ${result.conclusion}
                     </div>
 
                     {/* Pricing Section */}
-                    <div className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
+                    <div data-pdf-section className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
                       <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
                         <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(220, 252, 231)', borderRadius: '8px', flexShrink: 0}}>
                           <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
@@ -618,7 +667,7 @@ ${result.conclusion}
                     </div>
 
                     {/* Benefits Section */}
-                    <div>
+                    <div data-pdf-section>
                       <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px'}}>
                         <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgba(var(--primary), 0.1)', borderRadius: '8px', flexShrink: 0}}>
                           <Sparkles className="h-5 w-5 text-primary" />
@@ -638,7 +687,7 @@ ${result.conclusion}
                     </div>
 
                     {/* Conclusion */}
-                    <div className="border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10 p-6 rounded-lg">
+                    <div data-pdf-section className="border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10 p-6 rounded-lg">
                       <p className="text-foreground leading-relaxed font-medium italic">
                         "{result.conclusion}"
                       </p>
