@@ -126,10 +126,10 @@ ${result.conclusion}
             </Button>
           </div>
         </div>
-        <div className="flex-1 overflow-auto">
-          <div className="p-8">
+        <div className="flex-1 overflow-auto flex justify-center">
+          <div className="p-8 max-w-4xl w-full">
             <ScrollArea className="h-full pr-4">
-              <div className="space-y-6 max-w-3xl" data-testid="proposal-content-fullscreen">
+              <div className="space-y-6" data-testid="proposal-content-fullscreen">
                 <div>
                   <p className="text-muted-foreground leading-relaxed">
                     {result.introduction}
