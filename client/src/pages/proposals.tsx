@@ -101,9 +101,10 @@ ${result.conclusion}
   if (isFullscreen && result) {
     return (
       <div className="fixed inset-0 bg-background z-50 flex flex-col">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-xl font-semibold">{result.title}</h2>
-          <div className="flex gap-2">
+        <div className="flex items-center justify-center p-4 border-b">
+          <div className="flex items-center justify-between w-full max-w-4xl">
+            <h2 className="text-xl font-semibold">{result.title}</h2>
+            <div className="flex gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -124,6 +125,7 @@ ${result.conclusion}
             >
               <X className="h-4 w-4" />
             </Button>
+          </div>
           </div>
         </div>
         <div className="flex-1 overflow-auto flex justify-center">
