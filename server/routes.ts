@@ -191,14 +191,21 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
       }
 
-      const { scenarioType } = parsed.data;
-      const scenarioPrompt = PROMPTS.scriptGeneration.scenarios[scenarioType];
+      const { scenarioType, companyDescription, keyUSPs, possibleObjections } = parsed.data;
+      const baseScenarioPrompt = PROMPTS.scriptGeneration.scenarios[scenarioType];
+      
+      // Build personalized prompt with company context
+      const userPrompt = PROMPTS.scriptGeneration.buildUserPrompt(baseScenarioPrompt, {
+        companyDescription,
+        keyUSPs,
+        possibleObjections,
+      });
 
       const response = await openai.chat.completions.create({
         model: "gpt-5",
         messages: [
           { role: "system", content: PROMPTS.scriptGeneration.system },
-          { role: "user", content: scenarioPrompt },
+          { role: "user", content: userPrompt },
         ],
         response_format: { type: "json_object" },
         max_completion_tokens: 3000,

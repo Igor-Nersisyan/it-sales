@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { 
   PhoneCall, 
   PhoneIncoming, 
@@ -16,7 +18,9 @@ import {
   Copy,
   Check,
   AlertCircle,
-  Target
+  Target,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 import type { ScriptResult } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -48,10 +52,21 @@ export default function Scripts() {
   const { toast } = useToast();
   const [selectedScenario, setSelectedScenario] = useState<ScenarioType | null>(null);
   const [copiedStep, setCopiedStep] = useState<number | null>(null);
+  const [showContext, setShowContext] = useState(false);
+  
+  // Personalization fields
+  const [companyDescription, setCompanyDescription] = useState("");
+  const [keyUSPs, setKeyUSPs] = useState("");
+  const [possibleObjections, setPossibleObjections] = useState("");
 
   const scriptMutation = useMutation({
     mutationFn: async (scenarioType: ScenarioType) => {
-      const response = await apiRequest("POST", "/api/generate-script", { scenarioType });
+      const response = await apiRequest("POST", "/api/generate-script", { 
+        scenarioType,
+        companyDescription: companyDescription || undefined,
+        keyUSPs: keyUSPs || undefined,
+        possibleObjections: possibleObjections || undefined,
+      });
       return await response.json() as ScriptResult;
     },
   });
@@ -127,6 +142,65 @@ export default function Scripts() {
                 );
               })}
             </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3 cursor-pointer" onClick={() => setShowContext(!showContext)}>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg">Персонализация</CardTitle>
+                {showContext ? (
+                  <ChevronUp className="h-5 w-5" />
+                ) : (
+                  <ChevronDown className="h-5 w-5" />
+                )}
+              </div>
+              <CardDescription>
+                Добавьте информацию для более релевантного скрипта
+              </CardDescription>
+            </CardHeader>
+            {showContext && (
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="company-desc" className="text-sm mb-2">
+                    Описание компании/услуги
+                  </Label>
+                  <Textarea
+                    id="company-desc"
+                    placeholder="Например: Мы предоставляем облачные решения для управления складом..."
+                    value={companyDescription}
+                    onChange={(e) => setCompanyDescription(e.target.value)}
+                    className="text-sm"
+                    data-testid="input-company-description"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="key-utps" className="text-sm mb-2">
+                    Ключевые УТП (преимущества)
+                  </Label>
+                  <Textarea
+                    id="key-utps"
+                    placeholder="Например: Быстрая интеграция за 2 дня, экономия 40%, техподдержка 24/7..."
+                    value={keyUSPs}
+                    onChange={(e) => setKeyUSPs(e.target.value)}
+                    className="text-sm"
+                    data-testid="input-key-utps"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="objections" className="text-sm mb-2">
+                    Возможные возражения клиента
+                  </Label>
+                  <Textarea
+                    id="objections"
+                    placeholder="Например: 'У нас уже есть решение', 'Слишком дорого', 'Нужно согласовать с руководством'..."
+                    value={possibleObjections}
+                    onChange={(e) => setPossibleObjections(e.target.value)}
+                    className="text-sm"
+                    data-testid="input-possible-objections"
+                  />
+                </div>
+              </CardContent>
+            )}
           </Card>
 
           <Button

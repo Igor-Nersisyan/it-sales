@@ -51,6 +51,9 @@ export interface ProposalResult {
 // Sales Scripts Types
 export const scriptRequestSchema = z.object({
   scenarioType: z.enum(["cold_call", "inbound_lead", "lost_client"]),
+  companyDescription: z.string().optional(),
+  keyUSPs: z.string().optional(),
+  possibleObjections: z.string().optional(),
 });
 
 export type ScriptRequest = z.infer<typeof scriptRequestSchema>;
