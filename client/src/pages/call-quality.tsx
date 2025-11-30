@@ -783,7 +783,7 @@ export default function CallQuality() {
                   onClick={exportToPdf}
                   size="lg"
                   variant="outline"
-                  className="gap-2"
+                  className="gap-2 bg-[#ed1f5d] text-[#ffffff]"
                   data-testid="export-pdf-button"
                   title="Экспортировать анализ в PDF"
                 >
