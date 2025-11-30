@@ -23,6 +23,8 @@ import {
   Minimize2,
   Download
 } from "lucide-react";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
 import type { CallAnalysisResult } from "@shared/schema";
 
 // Speaker colors for visual distinction
@@ -234,6 +236,107 @@ export default function CallQuality() {
     { key: "objectionHandling", label: "Отработка возражений" },
     { key: "closingAttempt", label: "Попытка закрытия сделки" },
   ] as const;
+
+  const exportToPdf = useCallback(async () => {
+    if (!result || !content) return;
+
+    const container = document.createElement("div");
+    container.style.cssText = "position: fixed; top: -10000px; left: 0; width: 900px; padding: 40px; background: white; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #000;";
+    
+    const transcriptLines = content.split("\n").map(line => {
+      if (!line.trim()) return "";
+      return `<div style="margin-bottom: 8px; line-height: 1.5;">${line.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`;
+    }).join("");
+
+    const checklistHtml = checklistItems.map(item => {
+      const itemData = result.checklist[item.key];
+      return `
+        <div style="margin-bottom: 12px; padding: 8px; border-left: 3px solid ${itemData.passed ? "#22c55e" : "#ef4444"};">
+          <div style="font-weight: bold; margin-bottom: 4px;">${item.label}</div>
+          <div style="color: #666; font-size: 14px;">Статус: ${itemData.passed ? "✓ Пройдено" : "✗ Не пройдено"}</div>
+          ${itemData.comment ? `<div style="color: #666; font-size: 14px; margin-top: 4px;">${itemData.comment}</div>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    const strengthsHtml = result.strengths.map(s => `<li style="margin-bottom: 8px; margin-left: 20px;">${s}</li>`).join("");
+    const improvementsHtml = result.improvements.map(i => `<li style="margin-bottom: 8px; margin-left: 20px;">${i}</li>`).join("");
+
+    container.innerHTML = `
+      <div style="font-size: 16px; line-height: 1.6;">
+        <h1 style="font-size: 28px; font-weight: bold; margin-bottom: 24px; border-bottom: 2px solid #000; padding-bottom: 12px;">Анализ качества звонка</h1>
+        
+        <div style="margin-bottom: 24px; padding: 16px; background: #f5f5f5; border-radius: 8px;">
+          <div style="font-size: 20px; font-weight: bold; margin-bottom: 8px;">Оценка: ${result.score} из 10 баллов</div>
+          <div style="color: #666;">${result.feedback}</div>
+        </div>
+
+        <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">Чек-лист критериев</h2>
+        <div style="margin-bottom: 24px;">
+          ${checklistHtml}
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
+          <div>
+            <h3 style="font-size: 16px; font-weight: bold; color: #22c55e; margin-bottom: 12px;">Сильные стороны</h3>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+              ${strengthsHtml}
+            </ul>
+          </div>
+          <div>
+            <h3 style="font-size: 16px; font-weight: bold; color: #ef4444; margin-bottom: 12px;">Рекомендации по улучшению</h3>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+              ${improvementsHtml}
+            </ul>
+          </div>
+        </div>
+
+        <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">Расшифровка диалога</h2>
+        <div style="background: #f9f9f9; padding: 16px; border-radius: 8px; font-size: 14px;">
+          ${transcriptLines}
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(container);
+
+    try {
+      const canvas = await html2canvas(container, { 
+        useCORS: true, 
+        scale: 2,
+        backgroundColor: "#ffffff"
+      });
+      document.body.removeChild(container);
+
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4"
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      const imgWidth = 210;
+      const pageHeight = 297;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+
+      let position = 0;
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
+      pdf.save(`analysis_${new Date().toISOString().split("T")[0]}.pdf`);
+    } catch (error) {
+      console.error("PDF export error:", error);
+      document.body.removeChild(container);
+    }
+  }, [result, content]);
 
   if (isFullscreen) {
     return (
@@ -502,13 +605,23 @@ export default function CallQuality() {
             <>
               <div className="space-y-6">
               <Card>
-                <CardHeader className="pb-3">
+                <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm leading-none">
                       {result.score}
                     </div>
                     <span>из 10 баллов</span>
                   </CardTitle>
+                  <Button
+                    onClick={exportToPdf}
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8"
+                    data-testid="export-pdf-button"
+                    title="Экспортировать анализ в PDF"
+                  >
+                    <Download className="h-4 w-4" />
+                  </Button>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground" data-testid="analysis-feedback">
