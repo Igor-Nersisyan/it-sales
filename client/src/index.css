@@ -285,4 +285,16 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Center text in circles perfectly */
+  .benefit-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-size: inherit;
+    font-weight: inherit;
+    height: 100%;
+    width: 100%;
+  }
 }
