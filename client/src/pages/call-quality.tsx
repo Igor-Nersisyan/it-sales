@@ -374,40 +374,75 @@ export default function CallQuality() {
     document.body.appendChild(container);
 
     try {
-      const canvas = await html2canvas(container, { 
-        useCORS: true, 
-        scale: 2,
-        backgroundColor: "#ffffff"
-      });
-      document.body.removeChild(container);
-
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
         format: "a4"
       });
 
-      const imgData = canvas.toDataURL("image/png");
-      const imgWidth = 210;
-      const pageHeight = 297;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const maxWidth = pageWidth - 2 * margin;
+      
+      let currentYPosition = margin;
+      const pageHeightAvailable = pageHeight - 2 * margin;
 
-      let position = 0;
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
+      // Function to add image to PDF with page breaks
+      const addSectionToPage = async (element: HTMLElement, isNewPage = false) => {
+        if (isNewPage && currentYPosition > margin) {
+          pdf.addPage();
+          currentYPosition = margin;
+        }
 
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
+        const canvas = await html2canvas(element, {
+          useCORS: true,
+          scale: 2,
+          backgroundColor: "#ffffff",
+          logging: false,
+          allowTaint: true
+        });
+
+        const imgData = canvas.toDataURL("image/png");
+        const imgHeight = (canvas.height * maxWidth) / canvas.width;
+
+        // If content fits on current page
+        if (currentYPosition + imgHeight <= pageHeight - margin) {
+          pdf.addImage(imgData, "PNG", margin, currentYPosition, maxWidth, imgHeight);
+          currentYPosition += imgHeight + 5;
+        } else {
+          // Add to new page
+          pdf.addPage();
+          currentYPosition = margin;
+          pdf.addImage(imgData, "PNG", margin, margin, maxWidth, imgHeight);
+          currentYPosition = margin + imgHeight + 5;
+        }
+      };
+
+      // Get all sections
+      const sections = container.querySelectorAll(":scope > div > div");
+      
+      for (const section of Array.from(sections)) {
+        if (section instanceof HTMLElement) {
+          const sectionHeight = section.getBoundingClientRect().height;
+          const estimatedImgHeight = (sectionHeight * maxWidth) / container.offsetWidth;
+          
+          // If section is too large for current page, start new page
+          if (currentYPosition > margin && currentYPosition + estimatedImgHeight > pageHeight - margin) {
+            await addSectionToPage(section, true);
+          } else {
+            await addSectionToPage(section, false);
+          }
+        }
       }
 
+      document.body.removeChild(container);
       pdf.save(`analysis_${new Date().toISOString().split("T")[0]}.pdf`);
     } catch (error) {
       console.error("PDF export error:", error);
-      document.body.removeChild(container);
+      if (container.parentNode) {
+        document.body.removeChild(container);
+      }
     }
   }, [result, content]);
 
