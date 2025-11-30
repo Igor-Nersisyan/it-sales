@@ -23,7 +23,6 @@ import {
   Minimize2,
   Download
 } from "lucide-react";
-import { jsPDF } from "jspdf";
 import type { CallAnalysisResult } from "@shared/schema";
 
 // Speaker colors for visual distinction
@@ -235,124 +234,6 @@ export default function CallQuality() {
     { key: "objectionHandling", label: "Отработка возражений" },
     { key: "closingAttempt", label: "Попытка закрытия сделки" },
   ] as const;
-
-  const exportToPdf = async () => {
-    if (!result) return;
-
-    try {
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4"
-      });
-
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 10;
-      let yPosition = margin;
-
-      const addPageIfNeeded = (extraHeight: number) => {
-        if (yPosition + extraHeight > pageHeight - margin) {
-          pdf.addPage();
-          yPosition = margin;
-        }
-      };
-
-      // Title
-      pdf.setFontSize(18);
-      pdf.text("Анализ качества звонка", margin, yPosition);
-      yPosition += 12;
-
-      // Score
-      pdf.setFontSize(12);
-      pdf.text(`Оценка: ${result.score}/10`, margin, yPosition);
-      yPosition += 10;
-
-      // Feedback
-      pdf.setFontSize(11);
-      pdf.text("Общий комментарий:", margin, yPosition);
-      yPosition += 6;
-      const feedbackLines = pdf.splitTextToSize(result.feedback, pageWidth - 2 * margin);
-      pdf.setFontSize(10);
-      pdf.text(feedbackLines, margin, yPosition);
-      yPosition += feedbackLines.length * 5 + 10;
-
-      addPageIfNeeded(15);
-
-      // Checklist
-      pdf.setFontSize(12);
-      pdf.text("Чек-лист:", margin, yPosition);
-      yPosition += 8;
-
-      pdf.setFontSize(10);
-      for (const item of checklistItems) {
-        const itemData = result.checklist[item.key];
-        const status = itemData.passed ? "✓" : "✗";
-        addPageIfNeeded(12);
-        
-        pdf.text(`${status} ${item.label}: ${itemData.passed ? "ОК" : "Нет"}`, margin + 2, yPosition);
-        yPosition += 5;
-
-        if (itemData.comment) {
-          const commentLines = pdf.splitTextToSize(itemData.comment, pageWidth - 2 * margin - 4);
-          pdf.setFontSize(9);
-          pdf.text(commentLines, margin + 4, yPosition);
-          yPosition += commentLines.length * 4 + 2;
-          pdf.setFontSize(10);
-        }
-      }
-
-      yPosition += 5;
-      addPageIfNeeded(12);
-
-      // Strengths
-      pdf.setFontSize(12);
-      pdf.text("Сильные стороны:", margin, yPosition);
-      yPosition += 8;
-      pdf.setFontSize(10);
-      for (const strength of result.strengths) {
-        addPageIfNeeded(8);
-        const lines = pdf.splitTextToSize(`• ${strength}`, pageWidth - 2 * margin - 2);
-        pdf.text(lines, margin + 2, yPosition);
-        yPosition += lines.length * 4 + 2;
-      }
-
-      yPosition += 5;
-      addPageIfNeeded(12);
-
-      // Improvements
-      pdf.setFontSize(12);
-      pdf.text("Рекомендации по улучшению:", margin, yPosition);
-      yPosition += 8;
-      pdf.setFontSize(10);
-      for (const improvement of result.improvements) {
-        addPageIfNeeded(8);
-        const lines = pdf.splitTextToSize(`• ${improvement}`, pageWidth - 2 * margin - 2);
-        pdf.text(lines, margin + 2, yPosition);
-        yPosition += lines.length * 4 + 2;
-      }
-
-      yPosition += 5;
-      addPageIfNeeded(12);
-
-      // Transcript
-      pdf.setFontSize(12);
-      pdf.text("Расшифровка диалога:", margin, yPosition);
-      yPosition += 8;
-
-      pdf.setFontSize(9);
-      const transcriptLines = pdf.splitTextToSize(content, pageWidth - 2 * margin);
-      for (const line of transcriptLines) {
-        addPageIfNeeded(5);
-        pdf.text(line, margin, yPosition);
-        yPosition += 4;
-      }
-
-      pdf.save(`call-analysis-${new Date().toISOString().split('T')[0]}.pdf`);
-    } catch (error) {
-      console.error("PDF export error:", error);
-    }
-  };
 
   if (isFullscreen) {
     return (
@@ -619,7 +500,7 @@ export default function CallQuality() {
 
           {result && (
             <>
-              <div id="pdf-content" className="space-y-6">
+              <div className="space-y-6">
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -722,16 +603,6 @@ export default function CallQuality() {
               </div>
 
               </div>
-
-              <Button
-                onClick={exportToPdf}
-                size="lg"
-                className="w-full gap-2"
-                data-testid="export-pdf-button"
-              >
-                <Download className="h-5 w-5" />
-                Скачать анализ в PDF
-              </Button>
             </>
           )}
 
