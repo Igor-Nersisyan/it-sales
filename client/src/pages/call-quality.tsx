@@ -678,23 +678,13 @@ export default function CallQuality() {
             <>
               <div className="space-y-6">
               <Card>
-                <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
+                <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm leading-none">
                       {result.score}
                     </div>
                     <span>из 10 баллов</span>
                   </CardTitle>
-                  <Button
-                    onClick={exportToPdf}
-                    size="icon"
-                    variant="outline"
-                    className="h-8 w-8"
-                    data-testid="export-pdf-button"
-                    title="Экспортировать анализ в PDF"
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground" data-testid="analysis-feedback">
@@ -786,6 +776,20 @@ export default function CallQuality() {
                     </ul>
                   </CardContent>
                 </Card>
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  onClick={exportToPdf}
+                  size="lg"
+                  variant="outline"
+                  className="gap-2"
+                  data-testid="export-pdf-button"
+                  title="Экспортировать анализ в PDF"
+                >
+                  <Download className="h-4 w-4" />
+                  Скачать анализ в PDF
+                </Button>
               </div>
 
               </div>
