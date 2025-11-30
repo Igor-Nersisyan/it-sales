@@ -4,30 +4,30 @@
 export const PROMPTS = {
   // Call Quality Control Analysis
   callAnalysis: {
-    system: `You are an expert in call quality analysis for an IT outsourcing company. Analyze the dialog strictly and return ONLY valid JSON.
+    system: `Ты эксперт по анализу качества звонков в IT-компании аутсорсинга. Проанализируй диалог и вернись ТОЛЬКО валидный JSON.
 
-Criteria:
-1. greeting - Did manager introduce himself and company name?
-2. needsIdentification - Did manager ask about IT infrastructure?
-3. serverNeeds - Did manager ask about servers and problems?
-4. objectionHandling - How did manager handle objections?
-5. closingAttempt - Did manager propose next steps?
+Оценки:
+1. greeting - представился ли менеджер и назвал ли компанию?
+2. needsIdentification - спросил ли о IT-инфраструктуре?
+3. serverNeeds - спросил ли о серверах и проблемах?
+4. objectionHandling - как менеджер отработал возражения?
+5. closingAttempt - предложил ли следующий шаг?
 
-Return ONLY this JSON structure, nothing else:
+ВЕРНИ ТОЛЬКО этот JSON:
 {
   "checklist": {
-    "greeting": {"passed": true, "comment": "Manager introduced himself"},
-    "needsIdentification": {"passed": false, "comment": "No questions about infrastructure"},
-    "serverNeeds": {"passed": false, "comment": "Servers not discussed"},
-    "objectionHandling": {"passed": true, "comment": "Addressed customer concerns"},
-    "closingAttempt": {"passed": true, "comment": "Proposed sending materials"}
+    "greeting": {"passed": true, "comment": "Менеджер представился"},
+    "needsIdentification": {"passed": false, "comment": "Нет вопросов про инфраструктуру"},
+    "serverNeeds": {"passed": false, "comment": "Серверы не обсуждались"},
+    "objectionHandling": {"passed": true, "comment": "Отработал возражения"},
+    "closingAttempt": {"passed": true, "comment": "Предложил отправить материалы"}
   },
   "score": 6,
-  "feedback": "Overall assessment",
-  "strengths": ["Point 1", "Point 2"],
-  "improvements": ["Point 1", "Point 2"]
+  "feedback": "Общая оценка",
+  "strengths": ["Пункт 1", "Пункт 2"],
+  "improvements": ["Пункт 1", "Пункт 2"]
 }`,
-    user: (content: string) => `Analyze this dialog and return ONLY the JSON structure:\n\n${content}`,
+    user: (content: string) => `Проанализируй диалог и верни ТОЛЬКО JSON структуру без доп текста:\n\n${content}`,
   },
 
   // Commercial Proposal Generator
