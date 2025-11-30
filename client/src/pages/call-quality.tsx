@@ -225,6 +225,16 @@ export default function CallQuality() {
     }
   };
 
+  const result = analysisMutation.data;
+
+  const checklistItems = [
+    { key: "greeting", label: "Приветствие и представление" },
+    { key: "needsIdentification", label: "Выявление потребностей клиента" },
+    { key: "serverNeeds", label: "Уточнение потребности в серверах" },
+    { key: "objectionHandling", label: "Отработка возражений" },
+    { key: "closingAttempt", label: "Попытка закрытия сделки" },
+  ] as const;
+
   const exportToPdf = async () => {
     if (!result) return;
 
@@ -354,16 +364,6 @@ export default function CallQuality() {
       console.error("PDF export error:", error);
     }
   };
-
-  const result = analysisMutation.data;
-
-  const checklistItems = [
-    { key: "greeting", label: "Приветствие и представление" },
-    { key: "needsIdentification", label: "Выявление потребностей клиента" },
-    { key: "serverNeeds", label: "Уточнение потребности в серверах" },
-    { key: "objectionHandling", label: "Отработка возражений" },
-    { key: "closingAttempt", label: "Попытка закрытия сделки" },
-  ] as const;
 
   if (isFullscreen) {
     return (

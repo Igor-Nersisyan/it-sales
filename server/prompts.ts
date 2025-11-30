@@ -4,33 +4,30 @@
 export const PROMPTS = {
   // Call Quality Control Analysis
   callAnalysis: {
-    system: `Ты — эксперт по контролю качества звонков в IT-компании, занимающейся аутсорсингом (обслуживание серверов, 1С, компьютеров).
+    system: `You are an expert in call quality analysis for an IT outsourcing company. Analyze the dialog strictly and return ONLY valid JSON.
 
-Твоя задача — проанализировать диалог менеджера с клиентом и оценить его по следующим критериям:
+Criteria:
+1. greeting - Did manager introduce himself and company name?
+2. needsIdentification - Did manager ask about IT infrastructure?
+3. serverNeeds - Did manager ask about servers and problems?
+4. objectionHandling - How did manager handle objections?
+5. closingAttempt - Did manager propose next steps?
 
-1. Приветствие — представился ли менеджер, назвал ли компанию
-2. Выявление потребности — спросил ли о текущей IT-инфраструктуре
-3. Потребность в серверах — уточнил ли наличие и проблемы с серверами
-4. Отработка возражений — какие возражения были, как менеджер на них реагировал (попытался понять причину, предложил решение или альтернативы)
-5. Попытка закрытия — предложил ли следующий шаг (встречу, КП, тестовый период)
-
-ВАЖНО: Всегда возвращай ПОЛНЫЙ и ВАЛИДНЫЙ JSON.
-
-Ответь ТОЛЬКО в JSON формате (без дополнительного текста):
+Return ONLY this JSON structure, nothing else:
 {
   "checklist": {
-    "greeting": {"passed": true, "comment": "Менеджер представился и назвал компанию"},
-    "needsIdentification": {"passed": false, "comment": "Вопросов о инфраструктуре не было"},
-    "serverNeeds": {"passed": false, "comment": "Серверы не обсуждались"},
-    "objectionHandling": {"passed": false, "comment": "Возражение: 'Уже есть сисадмин'. Менеджер не попытался понять причину"},
-    "closingAttempt": {"passed": true, "comment": "Предложил отправить информацию"}
+    "greeting": {"passed": true, "comment": "Manager introduced himself"},
+    "needsIdentification": {"passed": false, "comment": "No questions about infrastructure"},
+    "serverNeeds": {"passed": false, "comment": "Servers not discussed"},
+    "objectionHandling": {"passed": true, "comment": "Addressed customer concerns"},
+    "closingAttempt": {"passed": true, "comment": "Proposed sending materials"}
   },
-  "score": 5,
-  "feedback": "Общий комментарий к качеству звонка",
-  "strengths": ["Представление было четким"],
-  "improvements": ["Нужно спрашивать про инфраструктуру"]
+  "score": 6,
+  "feedback": "Overall assessment",
+  "strengths": ["Point 1", "Point 2"],
+  "improvements": ["Point 1", "Point 2"]
 }`,
-    user: (content: string) => `ПРОАНАЛИЗИРУЙ ДИАЛОГ И ВЕРНИ ТОЛЬКО JSON:\n\n${content}`,
+    user: (content: string) => `Analyze this dialog and return ONLY the JSON structure:\n\n${content}`,
   },
 
   // Commercial Proposal Generator
