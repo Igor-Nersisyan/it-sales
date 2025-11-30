@@ -113,33 +113,17 @@ ${result.conclusion}
     try {
       setIsExporting(true);
       
-      // Fix html2canvas flexbox rendering issues - convert all flex containers to table-cell with vertical-align
-      const element = pdfContentRef.current;
-      const originalStyles = new Map();
+      // Add data attribute for PDF-specific CSS
+      pdfContentRef.current.setAttribute('data-pdf-export', 'true');
       
-      // Find all flex containers and convert them
-      const flexContainers = element.querySelectorAll('[style*="display"]');
-      flexContainers.forEach((el: HTMLElement) => {
-        const style = el.getAttribute('style');
-        if (style && style.includes('display: \'flex\'') || style.includes('display: flex')) {
-          originalStyles.set(el, style);
-          const newStyle = style
-            .replace(/display:\s*['"]?flex['"]?/g, 'display: inline-block')
-            .replace(/alignItems:\s*['"]?center['"]?/g, 'verticalAlign: middle');
-          el.setAttribute('style', newStyle);
-        }
-      });
-      
-      const canvas = await html2canvas(element, {
+      const canvas = await html2canvas(pdfContentRef.current, {
         scale: 2,
         backgroundColor: "#ffffff",
         logging: false,
       });
       
-      // Restore original styles
-      originalStyles.forEach((style, el) => {
-        el.setAttribute('style', style);
-      });
+      // Remove data attribute
+      pdfContentRef.current.removeAttribute('data-pdf-export');
       
       const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF({
