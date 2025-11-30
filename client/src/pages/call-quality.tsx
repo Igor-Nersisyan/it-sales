@@ -78,8 +78,8 @@ export default function CallQuality() {
   ] as const;
 
   return (
-    <div className="flex flex-col gap-8 max-w-4xl mx-auto">
-      <div>
+    <div className="flex flex-col gap-8 h-[calc(100vh-8rem)]">
+      <div className="px-6">
         <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">
           Анализ звонков менеджеров
         </h1>
@@ -88,8 +88,8 @@ export default function CallQuality() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="flex flex-col gap-6">
+      <div className="flex flex-1 gap-6 overflow-hidden px-6">
+        <div className="w-96 flex flex-col gap-6 overflow-y-auto pr-4">
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Загрузка диалога</CardTitle>
@@ -168,7 +168,7 @@ export default function CallQuality() {
           </Card>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex-1 flex flex-col gap-6 overflow-y-auto">
           {analysisMutation.isPending && (
             <Card>
               <CardContent className="p-12">
@@ -237,20 +237,20 @@ export default function CallQuality() {
                 </CardContent>
               </Card>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-6 lg:grid-cols-2">
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm flex items-center gap-2 text-green-600 dark:text-green-400">
-                      <TrendingUp className="h-4 w-4" />
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                      <TrendingUp className="h-5 w-5" />
                       Сильные стороны
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="space-y-2">
+                    <ul className="space-y-3">
                       {result.strengths.map((item, i) => (
-                        <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
-                          {item}
+                        <li key={i} className="text-sm text-muted-foreground flex items-start gap-3">
+                          <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
+                          <span>{item}</span>
                         </li>
                       ))}
                     </ul>
@@ -258,18 +258,18 @@ export default function CallQuality() {
                 </Card>
 
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                      <Lightbulb className="h-4 w-4" />
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                      <Lightbulb className="h-5 w-5" />
                       Что улучшить
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="space-y-2">
+                    <ul className="space-y-3">
                       {result.improvements.map((item, i) => (
-                        <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                          <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
-                          {item}
+                        <li key={i} className="text-sm text-muted-foreground flex items-start gap-3">
+                          <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
+                          <span>{item}</span>
                         </li>
                       ))}
                     </ul>
