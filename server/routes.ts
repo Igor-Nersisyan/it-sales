@@ -91,9 +91,19 @@ export async function registerRoutes(
       });
 
       const gptResponse = response.choices[0]?.message?.content;
-      console.log("Call analysis GPT response:", gptResponse);
+      console.log("Raw GPT response:", {
+        responseText: gptResponse,
+        responseLength: gptResponse?.length || 0,
+        fullResponse: response.choices[0]?.message,
+      });
+      
+      if (!gptResponse || gptResponse.trim().length === 0) {
+        console.error("Empty GPT response received");
+        return res.json(defaultCallAnalysis);
+      }
       
       const rawResult = parseJsonSafe(gptResponse, defaultCallAnalysis);
+      console.log("Parsed result:", rawResult);
       
       // Parse checklist with support for both old (boolean) and new (object with passed/comment) format
       const parseChecklistItem = (item: any): { passed: boolean; comment: string } => {

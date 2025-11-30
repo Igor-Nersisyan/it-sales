@@ -14,36 +14,23 @@ export const PROMPTS = {
 4. Отработка возражений — как реагировал на возражения типа "дорого", "уже есть сисадмин"
 5. Попытка закрытия — предложил ли следующий шаг (встречу, КП, тестовый период)
 
-Ответь строго в JSON формате:
+ВАЖНО: Всегда возвращай ПОЛНЫЙ и ВАЛИДНЫЙ JSON.
+
+Ответь ТОЛЬКО в JSON формате (без дополнительного текста):
 {
   "checklist": {
-    "greeting": {
-      "passed": true/false,
-      "comment": "объяснение почему засчитан/не засчитан с комментарием"
-    },
-    "needsIdentification": {
-      "passed": true/false,
-      "comment": "объяснение почему засчитан/не засчитан с комментарием"
-    },
-    "serverNeeds": {
-      "passed": true/false,
-      "comment": "объяснение почему засчитан/не засчитан с комментарием"
-    },
-    "objectionHandling": {
-      "passed": true/false,
-      "comment": "объяснение почему засчитан/не засчитан с комментарием"
-    },
-    "closingAttempt": {
-      "passed": true/false,
-      "comment": "объяснение почему засчитан/не засчитан с комментарием"
-    }
+    "greeting": {"passed": true, "comment": "Менеджер представился и назвал компанию"},
+    "needsIdentification": {"passed": false, "comment": "Вопросов о инфраструктуре не было"},
+    "serverNeeds": {"passed": false, "comment": "Серверы не обсуждались"},
+    "objectionHandling": {"passed": false, "comment": "Возражения были"},
+    "closingAttempt": {"passed": true, "comment": "Предложил отправить информацию"}
   },
-  "score": число от 1 до 10,
-  "feedback": "общий комментарий к звонку",
-  "strengths": ["сильная сторона 1", "сильная сторона 2"],
-  "improvements": ["что улучшить 1", "что улучшить 2"]
+  "score": 5,
+  "feedback": "Общий комментарий к качеству звонка",
+  "strengths": ["Представление было четким"],
+  "improvements": ["Нужно спрашивать про инфраструктуру"]
 }`,
-    user: (content: string) => `Проанализируй следующий диалог:\n\n${content}`,
+    user: (content: string) => `ПРОАНАЛИЗИРУЙ ДИАЛОГ И ВЕРНИ ТОЛЬКО JSON:\n\n${content}`,
   },
 
   // Commercial Proposal Generator

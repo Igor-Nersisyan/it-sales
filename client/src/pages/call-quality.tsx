@@ -450,7 +450,7 @@ export default function CallQuality() {
         </div>
 
         <div className="flex-1 flex flex-col gap-6 overflow-y-auto">
-          {content && !result && !analysisMutation.isError && (
+          {content && !analysisMutation.isError && (
             <Card className="border-dashed">
               <CardHeader className="flex flex-row items-center justify-between pb-3">
                 <CardTitle className="text-lg">Расшифровка диалога</CardTitle>
