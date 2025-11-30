@@ -62,7 +62,6 @@ export function AppSidebar() {
           </div>
         </Link>
       </SidebarHeader>
-      
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel className="px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -84,7 +83,7 @@ export function AppSidebar() {
                         <item.icon className="h-5 w-5" />
                         <div className="flex flex-col items-start">
                           <span className="font-medium">{item.title}</span>
-                          <span className="text-xs text-muted-foreground">{item.description}</span>
+                          <span className="text-xs text-[#ffffff]">{item.description}</span>
                         </div>
                       </Link>
                     </SidebarMenuButton>
@@ -95,7 +94,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-
       <SidebarFooter className="p-4 border-t border-sidebar-border">
         <div className="text-xs text-muted-foreground text-center">
           IT-Аутсорсинг Pro
