@@ -214,11 +214,11 @@ ${result.conclusion}
 
                 {/* Problem Analysis Section */}
                 <div className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-lg">
-                      <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                  <div className="flex items-center gap-3 mb-4" style={{alignItems: 'center'}}>
+                    <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-lg" style={{display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+                      <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" style={{display: 'block'}} />
                     </div>
-                    <h3 className="font-bold text-xl text-foreground">Анализ ситуации</h3>
+                    <h3 className="font-bold text-xl text-foreground" style={{margin: 0, display: 'flex', alignItems: 'center'}}>Анализ ситуации</h3>
                   </div>
                   <p className="text-foreground leading-relaxed text-base">
                     {result.problemAnalysis}
@@ -227,11 +227,11 @@ ${result.conclusion}
 
                 {/* Solution Section */}
                 <div className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg">
-                      <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  <div className="flex items-center gap-3 mb-4" style={{alignItems: 'center'}}>
+                    <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg" style={{display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+                      <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" style={{display: 'block'}} />
                     </div>
-                    <h3 className="font-bold text-xl text-foreground">Наше решение</h3>
+                    <h3 className="font-bold text-xl text-foreground" style={{margin: 0, display: 'flex', alignItems: 'center'}}>Наше решение</h3>
                   </div>
                   <p className="text-foreground leading-relaxed text-base">
                     {result.solution}
@@ -240,11 +240,11 @@ ${result.conclusion}
 
                 {/* Pricing Section */}
                 <div className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 bg-green-100 dark:bg-green-900/40 rounded-lg">
-                      <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                  <div className="flex items-center gap-3 mb-4" style={{alignItems: 'center'}}>
+                    <div className="p-2 bg-green-100 dark:bg-green-900/40 rounded-lg" style={{display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+                      <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" style={{display: 'block'}} />
                     </div>
-                    <h3 className="font-bold text-xl text-foreground">Стоимость</h3>
+                    <h3 className="font-bold text-xl text-foreground" style={{margin: 0, display: 'flex', alignItems: 'center'}}>Стоимость</h3>
                   </div>
                   <p className="text-foreground leading-relaxed font-medium text-base">
                     {result.pricing}
@@ -253,11 +253,11 @@ ${result.conclusion}
 
                 {/* Benefits Section */}
                 <div>
-                  <div className="flex items-center gap-3 mb-5">
-                    <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg">
-                      <Sparkles className="h-5 w-5 text-primary" />
+                  <div className="flex items-center gap-3 mb-5" style={{alignItems: 'center'}}>
+                    <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg" style={{display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+                      <Sparkles className="h-5 w-5 text-primary" style={{display: 'block'}} />
                     </div>
-                    <h3 className="font-bold text-xl text-foreground">Ваши выгоды</h3>
+                    <h3 className="font-bold text-xl text-foreground" style={{margin: 0, display: 'flex', alignItems: 'center'}}>Ваши выгоды</h3>
                   </div>
                   <div className="grid gap-4">
                     {result.benefits.map((benefit, index) => (
@@ -573,11 +573,11 @@ ${result.conclusion}
 
                     {/* Problem Analysis Section */}
                     <div className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-lg">
-                          <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                      <div className="flex items-center gap-3 mb-4" style={{alignItems: 'center'}}>
+                        <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-lg" style={{display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+                          <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" style={{display: 'block'}} />
                         </div>
-                        <h3 className="font-bold text-lg text-foreground">Анализ ситуации</h3>
+                        <h3 className="font-bold text-lg text-foreground" style={{margin: 0, display: 'flex', alignItems: 'center'}}>Анализ ситуации</h3>
                       </div>
                       <p className="text-foreground leading-relaxed">
                         {result.problemAnalysis}
@@ -586,11 +586,11 @@ ${result.conclusion}
 
                     {/* Solution Section */}
                     <div className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg">
-                          <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      <div className="flex items-center gap-3 mb-4" style={{alignItems: 'center'}}>
+                        <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg" style={{display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+                          <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" style={{display: 'block'}} />
                         </div>
-                        <h3 className="font-bold text-lg text-foreground">Наше решение</h3>
+                        <h3 className="font-bold text-lg text-foreground" style={{margin: 0, display: 'flex', alignItems: 'center'}}>Наше решение</h3>
                       </div>
                       <p className="text-foreground leading-relaxed">
                         {result.solution}
@@ -599,11 +599,11 @@ ${result.conclusion}
 
                     {/* Pricing Section */}
                     <div className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-green-100 dark:bg-green-900/40 rounded-lg">
-                          <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                      <div className="flex items-center gap-3 mb-4" style={{alignItems: 'center'}}>
+                        <div className="p-2 bg-green-100 dark:bg-green-900/40 rounded-lg" style={{display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+                          <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" style={{display: 'block'}} />
                         </div>
-                        <h3 className="font-bold text-lg text-foreground">Стоимость</h3>
+                        <h3 className="font-bold text-lg text-foreground" style={{margin: 0, display: 'flex', alignItems: 'center'}}>Стоимость</h3>
                       </div>
                       <p className="text-foreground leading-relaxed font-medium">
                         {result.pricing}
@@ -612,11 +612,11 @@ ${result.conclusion}
 
                     {/* Benefits Section */}
                     <div>
-                      <div className="flex items-center gap-3 mb-5">
-                        <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg">
-                          <Sparkles className="h-5 w-5 text-primary" />
+                      <div className="flex items-center gap-3 mb-5" style={{alignItems: 'center'}}>
+                        <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg" style={{display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+                          <Sparkles className="h-5 w-5 text-primary" style={{display: 'block'}} />
                         </div>
-                        <h3 className="font-bold text-lg text-foreground">Ваши выгоды</h3>
+                        <h3 className="font-bold text-lg text-foreground" style={{margin: 0, display: 'flex', alignItems: 'center'}}>Ваши выгоды</h3>
                       </div>
                       <div className="grid gap-4">
                         {result.benefits.map((benefit, index) => (
