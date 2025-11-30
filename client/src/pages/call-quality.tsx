@@ -240,25 +240,100 @@ export default function CallQuality() {
   const exportToPdf = useCallback(async () => {
     if (!result || !content) return;
 
-    // Colored speaker format for PDF
     const speakerColorsPdf = [
-      { bg: "#dbeafe", text: "#1e3a8a", border: "#3b82f6" }, // blue
-      { bg: "#e9d5ff", text: "#581c87", border: "#a855f7" }, // purple
-      { bg: "#dcfce7", text: "#15803d", border: "#22c55e" }, // green
-      { bg: "#fed7aa", text: "#92400e", border: "#f97316" }, // orange
-      { bg: "#fbcfe8", text: "#831843", border: "#ec4899" }, // pink
-      { bg: "#cffafe", text: "#164e63", border: "#06b6d4" }, // cyan
+      { bg: "#dbeafe", text: "#1e3a8a", border: "#3b82f6" },
+      { bg: "#e9d5ff", text: "#581c87", border: "#a855f7" },
+      { bg: "#dcfce7", text: "#15803d", border: "#22c55e" },
+      { bg: "#fed7aa", text: "#92400e", border: "#f97316" },
+      { bg: "#fbcfe8", text: "#831843", border: "#ec4899" },
+      { bg: "#cffafe", text: "#164e63", border: "#06b6d4" },
     ];
 
-    const formatTranscriptWithColors = (transcript: string): string => {
-      const lines = transcript.split("\n");
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageWidth = 210;
+    const pageHeight = 297;
+    const margin = 15;
+    const contentWidth = pageWidth - margin * 2;
+    let currentY = margin;
+
+    const renderBlockToCanvas = async (html: string, width: number): Promise<HTMLCanvasElement> => {
+      const container = document.createElement("div");
+      container.style.cssText = `position: fixed; top: -10000px; left: 0; width: ${width}px; padding: 0; background: white; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #000;`;
+      container.innerHTML = html;
+      document.body.appendChild(container);
+      const canvas = await html2canvas(container, { scale: 2, backgroundColor: "#ffffff", logging: false });
+      document.body.removeChild(container);
+      return canvas;
+    };
+
+    const addCanvasToPdf = async (canvas: HTMLCanvasElement) => {
+      const imgData = canvas.toDataURL("image/png");
+      const imgWidthMm = contentWidth;
+      const imgHeightMm = (canvas.height * imgWidthMm) / canvas.width;
+      
+      if (currentY + imgHeightMm > pageHeight - margin) {
+        pdf.addPage();
+        currentY = margin;
+      }
+      
+      pdf.addImage(imgData, "PNG", margin, currentY, imgWidthMm, imgHeightMm);
+      currentY += imgHeightMm + 3;
+    };
+
+    try {
+      const headerHtml = `
+        <div style="font-size: 16px; line-height: 1.6;">
+          <h1 style="font-size: 24px; font-weight: bold; margin-bottom: 16px; border-bottom: 2px solid #000; padding-bottom: 8px;">Анализ качества звонка</h1>
+          <div style="margin-bottom: 16px; padding: 12px; background: #f5f5f5; border-radius: 8px;">
+            <div style="font-size: 18px; font-weight: bold; margin-bottom: 6px;">Оценка: ${result.score} из 10 баллов</div>
+            <div style="color: #666; font-size: 14px;">${result.feedback}</div>
+          </div>
+        </div>
+      `;
+      await addCanvasToPdf(await renderBlockToCanvas(headerHtml, 600));
+
+      const checklistHtml = `
+        <div style="font-size: 14px; line-height: 1.5;">
+          <h2 style="font-size: 16px; font-weight: bold; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 6px;">Чек-лист критериев</h2>
+          ${checklistItems.map(item => {
+            const itemData = result.checklist[item.key];
+            return `
+              <div style="margin-bottom: 10px; padding: 6px; border-left: 3px solid ${itemData.passed ? "#22c55e" : "#ef4444"};">
+                <div style="font-weight: bold; margin-bottom: 2px;">${item.label}</div>
+                <div style="color: #666; font-size: 13px;">${itemData.passed ? "Пройдено" : "Не пройдено"}</div>
+                ${itemData.comment ? `<div style="color: #666; font-size: 13px;">${itemData.comment}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+      await addCanvasToPdf(await renderBlockToCanvas(checklistHtml, 600));
+
+      const strengthsImprovementsHtml = `
+        <div style="font-size: 14px; line-height: 1.5;">
+          <div style="margin-bottom: 16px;">
+            <h3 style="font-size: 15px; font-weight: bold; color: #22c55e; margin-bottom: 8px;">Сильные стороны</h3>
+            ${result.strengths.map(s => `<div style="margin-bottom: 6px; margin-left: 12px;">• ${s}</div>`).join("")}
+          </div>
+          <div>
+            <h3 style="font-size: 15px; font-weight: bold; color: #ef4444; margin-bottom: 8px;">Рекомендации по улучшению</h3>
+            ${result.improvements.map(i => `<div style="margin-bottom: 6px; margin-left: 12px;">• ${i}</div>`).join("")}
+          </div>
+        </div>
+      `;
+      await addCanvasToPdf(await renderBlockToCanvas(strengthsImprovementsHtml, 600));
+
+      const transcriptHeaderHtml = `
+        <h2 style="font-size: 16px; font-weight: bold; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 6px;">Расшифровка диалога</h2>
+      `;
+      await addCanvasToPdf(await renderBlockToCanvas(transcriptHeaderHtml, 600));
+
+      const lines = content.split("\n");
       const speakerColors: Record<string, typeof speakerColorsPdf[0]> = {};
       let speakerColorIndex = 0;
-      
-      return lines.map((line, index) => {
-        if (!line.trim()) {
-          return `<div style="height: 12px;"></div>`;
-        }
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
 
         const match = line.match(/^([^:]+):\s*(.*)$/);
         if (match) {
@@ -272,146 +347,27 @@ export default function CallQuality() {
           const colors = speakerColors[speaker];
           const escapedText = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
           
-          // Split long text into paragraphs if needed
-          const maxCharsPerBlock = 300;
-          let textContent = escapedText;
-          let textHtml = textContent;
-          
-          if (textContent.length > maxCharsPerBlock) {
-            const sentences = textContent.split(/([.!?]\s+)/);
-            let paragraphs = [];
-            let currentParagraph = "";
-            
-            for (let i = 0; i < sentences.length; i++) {
-              if ((currentParagraph + sentences[i]).length < maxCharsPerBlock) {
-                currentParagraph += sentences[i];
-              } else {
-                if (currentParagraph) paragraphs.push(currentParagraph);
-                currentParagraph = sentences[i];
-              }
-            }
-            if (currentParagraph) paragraphs.push(currentParagraph);
-            
-            textHtml = paragraphs.map(p => `<div style="margin-bottom: 4px;">${p}</div>`).join("");
-          }
-          
-          return `
-            <div style="margin-bottom: 16px; break-inside: avoid; page-break-inside: avoid;">
-              <div style="padding: 12px; background-color: ${colors.bg}; border-left: 4px solid ${colors.border}; border-radius: 4px;">
-                <div style="color: ${colors.text}; font-weight: bold; margin-bottom: 6px; font-size: 14px;">${speaker}</div>
-                <div style="color: ${colors.text}; font-size: 13px; line-height: 1.5; word-wrap: break-word;">${textHtml}</div>
-              </div>
+          const messageHtml = `
+            <div style="padding: 10px; background-color: ${colors.bg}; border-left: 4px solid ${colors.border}; border-radius: 4px; margin-bottom: 8px;">
+              <div style="color: ${colors.text}; font-weight: bold; margin-bottom: 4px; font-size: 13px;">${speaker}</div>
+              <div style="color: ${colors.text}; font-size: 12px; line-height: 1.4;">${escapedText}</div>
             </div>
           `;
+          await addCanvasToPdf(await renderBlockToCanvas(messageHtml, 600));
         } else {
           const escapedLine = line.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-          return `<div style="margin-bottom: 10px; line-height: 1.5; font-size: 13px;">${escapedLine}</div>`;
+          const plainLineHtml = `
+            <div style="padding: 6px 10px; margin-bottom: 6px; font-size: 12px; line-height: 1.4; color: #666;">
+              ${escapedLine}
+            </div>
+          `;
+          await addCanvasToPdf(await renderBlockToCanvas(plainLineHtml, 600));
         }
-      }).join("");
-    };
-
-    const transcriptLines = formatTranscriptWithColors(content);
-
-    const container = document.createElement("div");
-    container.style.cssText = "position: fixed; top: -10000px; left: 0; width: 900px; padding: 40px; background: white; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #000;";
-
-    const checklistHtml = checklistItems.map(item => {
-      const itemData = result.checklist[item.key];
-      return `
-        <div style="margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid;">
-          <div style="padding: 8px; border-left: 3px solid ${itemData.passed ? "#22c55e" : "#ef4444"};">
-            <div style="font-weight: bold; margin-bottom: 4px;">${item.label}</div>
-            <div style="color: #666; font-size: 14px;">Статус: ${itemData.passed ? "✓ Пройдено" : "✗ Не пройдено"}</div>
-            ${itemData.comment ? `<div style="color: #666; font-size: 14px; margin-top: 4px;">${itemData.comment}</div>` : ""}
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    const strengthsHtml = result.strengths.map(s => `<li style="margin-bottom: 10px; margin-left: 20px; break-inside: avoid;">${s}</li>`).join("");
-    const improvementsHtml = result.improvements.map(i => `<li style="margin-bottom: 10px; margin-left: 20px; break-inside: avoid;">${i}</li>`).join("");
-
-    container.innerHTML = `
-      <div style="font-size: 16px; line-height: 1.6;">
-        <div style="break-inside: avoid; page-break-inside: avoid; margin-bottom: 40px;">
-          <h1 style="font-size: 28px; font-weight: bold; margin-bottom: 24px; border-bottom: 2px solid #000; padding-bottom: 12px;">Анализ качества звонка</h1>
-          
-          <div style="margin-bottom: 24px; padding: 16px; background: #f5f5f5; border-radius: 8px; break-inside: avoid; page-break-inside: avoid;">
-            <div style="font-size: 20px; font-weight: bold; margin-bottom: 8px;">Оценка: ${result.score} из 10 баллов</div>
-            <div style="color: #666;">${result.feedback}</div>
-          </div>
-        </div>
-
-        <div style="margin-bottom: 40px;">
-          <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 16px; border-bottom: 1px solid #ddd; padding-bottom: 8px; break-inside: avoid; page-break-inside: avoid;">Чек-лист критериев</h2>
-          <div>
-            ${checklistHtml}
-          </div>
-        </div>
-
-        <div style="margin-bottom: 40px;">
-          <div style="display: block;">
-            <div style="margin-bottom: 20px; break-inside: avoid; page-break-inside: avoid;">
-              <h3 style="font-size: 16px; font-weight: bold; color: #22c55e; margin-bottom: 12px;">Сильные стороны</h3>
-              <ul style="list-style: none; padding: 0; margin: 0;">
-                ${strengthsHtml}
-              </ul>
-            </div>
-            <div style="break-inside: avoid; page-break-inside: avoid;">
-              <h3 style="font-size: 16px; font-weight: bold; color: #ef4444; margin-bottom: 12px;">Рекомендации по улучшению</h3>
-              <ul style="list-style: none; padding: 0; margin: 0;">
-                ${improvementsHtml}
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 16px; border-bottom: 1px solid #ddd; padding-bottom: 8px; break-inside: avoid; page-break-inside: avoid;">Расшифровка диалога</h2>
-          <div style="padding: 16px;">
-            ${transcriptLines}
-          </div>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(container);
-
-    try {
-      const canvas = await html2canvas(container, { 
-        useCORS: true, 
-        scale: 2,
-        backgroundColor: "#ffffff"
-      });
-      document.body.removeChild(container);
-
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4"
-      });
-
-      const imgData = canvas.toDataURL("image/png");
-      const imgWidth = 210;
-      const pageHeight = 297;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-
-      let position = 0;
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft >= 0.5) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
       }
 
       pdf.save(`analysis_${new Date().toISOString().split("T")[0]}.pdf`);
     } catch (error) {
       console.error("PDF export error:", error);
-      document.body.removeChild(container);
     }
   }, [result, content]);
 
