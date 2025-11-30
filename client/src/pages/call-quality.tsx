@@ -239,6 +239,19 @@ export default function CallQuality() {
     if (!result) return;
 
     try {
+      const element = document.getElementById("pdf-content");
+      if (!element) {
+        console.error("PDF content element not found");
+        return;
+      }
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        logging: false,
+        backgroundColor: "#ffffff",
+      });
+
+      const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
@@ -247,116 +260,34 @@ export default function CallQuality() {
 
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 10;
-      let yPosition = margin;
+      const imgWidth = pageWidth - 20;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-      // Title
-      pdf.setFontSize(18);
-      pdf.text("Анализ качества звонка", margin, yPosition);
-      yPosition += 10;
+      let yPosition = 10;
+      let remainingHeight = imgHeight;
 
-      // Score
-      pdf.setFontSize(12);
-      pdf.text(`Оценка: ${result.score}/10`, margin, yPosition);
-      yPosition += 8;
+      while (remainingHeight > 0) {
+        const canvasHeight = Math.min(remainingHeight, pageHeight - 20);
+        const sourceHeight = (canvasHeight * canvas.height) / imgHeight;
+        
+        const sourceY = imgHeight - remainingHeight;
+        
+        pdf.addImage(
+          imgData,
+          "PNG",
+          10,
+          yPosition,
+          imgWidth,
+          canvasHeight,
+          undefined,
+          "FAST"
+        );
 
-      // Feedback
-      pdf.setFontSize(11);
-      pdf.text("Общий комментарий:", margin, yPosition);
-      yPosition += 6;
-      const feedbackLines = pdf.splitTextToSize(result.feedback, pageWidth - 2 * margin);
-      pdf.setFontSize(10);
-      pdf.text(feedbackLines, margin, yPosition);
-      yPosition += feedbackLines.length * 5 + 8;
-
-      // Check if we need a new page
-      if (yPosition > pageHeight - 20) {
-        pdf.addPage();
-        yPosition = margin;
-      }
-
-      // Checklist
-      pdf.setFontSize(12);
-      pdf.text("Чек-лист:", margin, yPosition);
-      yPosition += 8;
-
-      pdf.setFontSize(10);
-      for (const item of checklistItems) {
-        const itemData = result.checklist[item.key];
-        const status = itemData.passed ? "✓" : "✗";
-        pdf.text(`${status} ${item.label}: ${itemData.passed ? "ОК" : "Нет"}`, margin + 2, yPosition);
-        yPosition += 5;
-
-        if (itemData.comment) {
-          const commentLines = pdf.splitTextToSize(itemData.comment, pageWidth - 2 * margin - 4);
-          pdf.setFontSize(9);
-          pdf.text(commentLines, margin + 4, yPosition);
-          yPosition += commentLines.length * 4 + 2;
-          pdf.setFontSize(10);
-        }
-
-        if (yPosition > pageHeight - 20) {
+        remainingHeight -= canvasHeight;
+        if (remainingHeight > 0) {
           pdf.addPage();
-          yPosition = margin;
+          yPosition = 10;
         }
-      }
-
-      yPosition += 3;
-
-      // Strengths
-      if (yPosition > pageHeight - 30) {
-        pdf.addPage();
-        yPosition = margin;
-      }
-
-      pdf.setFontSize(11);
-      pdf.text("Сильные стороны:", margin, yPosition);
-      yPosition += 6;
-      pdf.setFontSize(10);
-      for (const strength of result.strengths) {
-        const lines = pdf.splitTextToSize(`• ${strength}`, pageWidth - 2 * margin - 2);
-        pdf.text(lines, margin + 2, yPosition);
-        yPosition += lines.length * 4 + 2;
-      }
-
-      yPosition += 3;
-
-      // Improvements
-      if (yPosition > pageHeight - 30) {
-        pdf.addPage();
-        yPosition = margin;
-      }
-
-      pdf.setFontSize(11);
-      pdf.text("Рекомендации по улучшению:", margin, yPosition);
-      yPosition += 6;
-      pdf.setFontSize(10);
-      for (const improvement of result.improvements) {
-        const lines = pdf.splitTextToSize(`• ${improvement}`, pageWidth - 2 * margin - 2);
-        pdf.text(lines, margin + 2, yPosition);
-        yPosition += lines.length * 4 + 2;
-      }
-
-      // Transcript
-      if (yPosition > pageHeight - 40) {
-        pdf.addPage();
-        yPosition = margin;
-      }
-
-      yPosition += 5;
-      pdf.setFontSize(12);
-      pdf.text("Расшифровка диалога:", margin, yPosition);
-      yPosition += 8;
-
-      pdf.setFontSize(9);
-      const transcriptLines = pdf.splitTextToSize(content, pageWidth - 2 * margin);
-      for (const line of transcriptLines) {
-        if (yPosition > pageHeight - 10) {
-          pdf.addPage();
-          yPosition = margin;
-        }
-        pdf.text(line, margin, yPosition);
-        yPosition += 4;
       }
 
       pdf.save(`call-analysis-${new Date().toISOString().split('T')[0]}.pdf`);
@@ -630,23 +561,15 @@ export default function CallQuality() {
 
           {result && (
             <>
+              <div id="pdf-content" className="space-y-6">
               <Card>
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm">
                       {result.score}
                     </div>
                     <span>из 10 баллов</span>
                   </CardTitle>
-                  <Button
-                    onClick={exportToPdf}
-                    size="icon"
-                    variant="outline"
-                    data-testid="export-pdf-button"
-                    title="Экспортировать в PDF"
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground" data-testid="analysis-feedback">
@@ -739,6 +662,17 @@ export default function CallQuality() {
                   </CardContent>
                 </Card>
               </div>
+              </div>
+
+              <Button
+                onClick={exportToPdf}
+                size="lg"
+                className="w-full gap-2"
+                data-testid="export-pdf-button"
+              >
+                <Download className="h-5 w-5" />
+                Скачать анализ в PDF
+              </Button>
             </>
           )}
 
