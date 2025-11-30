@@ -207,6 +207,7 @@ export async function registerRoutes(
       }
 
       console.log("Script generation request:", { scenarioType, companyDescription, keyUSPs, possibleObjections });
+      console.log("Full user prompt being sent:", userPrompt);
 
       const response = await openai.chat.completions.create({
         model: "gpt-5",
@@ -219,9 +220,20 @@ export async function registerRoutes(
       });
 
       const gptResponse = response.choices[0]?.message?.content;
-      console.log("GPT response for script:", gptResponse);
+      console.log("GPT response:", gptResponse?.substring(0, 200));
 
-      const rawResult = parseJsonSafe(gptResponse, {});
+      if (!gptResponse || gptResponse.trim().length === 0) {
+        console.log("Empty response, using default script");
+        return res.json(defaultScript);
+      }
+
+      let rawResult: any = {};
+      try {
+        rawResult = JSON.parse(gptResponse);
+      } catch (e) {
+        console.log("JSON parse error, using default script. Raw response:", gptResponse?.substring(0, 100));
+        return res.json(defaultScript);
+      }
       
       const scenarioTitles = {
         cold_call: "Холодный звонок",
@@ -232,7 +244,7 @@ export async function registerRoutes(
       const result: ScriptResult = {
         scenarioTitle: String(rawResult.scenarioTitle || scenarioTitles[scenarioType]),
         objective: String(rawResult.objective || "Назначить встречу или отправить КП"),
-        steps: Array.isArray(rawResult.steps) 
+        steps: Array.isArray(rawResult.steps) && rawResult.steps.length > 0
           ? rawResult.steps.map((s: any, i: number) => ({
               step: Number(s.step) || i + 1,
               title: String(s.title || `Шаг ${i + 1}`),
