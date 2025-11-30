@@ -95,13 +95,27 @@ export async function registerRoutes(
       
       const rawResult = parseJsonSafe(gptResponse, defaultCallAnalysis);
       
+      // Parse checklist with support for both old (boolean) and new (object with passed/comment) format
+      const parseChecklistItem = (item: any): { passed: boolean; comment: string } => {
+        if (typeof item === "boolean") {
+          return { passed: item, comment: "" };
+        }
+        if (typeof item === "object" && item !== null) {
+          return {
+            passed: Boolean(item.passed),
+            comment: String(item.comment || "")
+          };
+        }
+        return { passed: false, comment: "" };
+      };
+
       const result: CallAnalysisResult = {
         checklist: {
-          greeting: Boolean(rawResult.checklist?.greeting),
-          needsIdentification: Boolean(rawResult.checklist?.needsIdentification),
-          serverNeeds: Boolean(rawResult.checklist?.serverNeeds),
-          objectionHandling: Boolean(rawResult.checklist?.objectionHandling),
-          closingAttempt: Boolean(rawResult.checklist?.closingAttempt),
+          greeting: parseChecklistItem(rawResult.checklist?.greeting),
+          needsIdentification: parseChecklistItem(rawResult.checklist?.needsIdentification),
+          serverNeeds: parseChecklistItem(rawResult.checklist?.serverNeeds),
+          objectionHandling: parseChecklistItem(rawResult.checklist?.objectionHandling),
+          closingAttempt: parseChecklistItem(rawResult.checklist?.closingAttempt),
         },
         score: Math.max(1, Math.min(10, Number(rawResult.score) || 5)),
         feedback: String(rawResult.feedback || defaultCallAnalysis.feedback),

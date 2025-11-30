@@ -91,6 +91,7 @@ export default function CallQuality() {
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const analysisMutation = useMutation({
@@ -290,8 +291,30 @@ export default function CallQuality() {
     );
   }
 
+  // Transcript modal
+  const transcriptModal = isTranscriptModalOpen && (
+    <div className="fixed inset-0 z-50 bg-background flex flex-col">
+      <div className="flex items-center justify-between p-4 border-b">
+        <h2 className="text-xl font-semibold">Расшифровка диалога</h2>
+        <Button
+          size="icon"
+          variant="outline"
+          onClick={() => setIsTranscriptModalOpen(false)}
+          data-testid="close-transcript-modal"
+        >
+          <Minimize2 className="h-4 w-4" />
+        </Button>
+      </div>
+      <div className="flex-1 overflow-y-auto p-6">
+        <TranscriptDisplay transcript={content} />
+      </div>
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-8 h-[calc(100vh-8rem)]">
+    <>
+      {transcriptModal}
+      <div className="flex flex-col gap-8 h-[calc(100vh-8rem)]">
       <div className="px-6">
         <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">
           Анализ звонков менеджеров
@@ -429,8 +452,18 @@ export default function CallQuality() {
         <div className="flex-1 flex flex-col gap-6 overflow-y-auto">
           {content && !result && !analysisMutation.isError && (
             <Card className="border-dashed">
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between pb-3">
                 <CardTitle className="text-lg">Расшифровка диалога</CardTitle>
+                <Button
+                  onClick={() => setIsTranscriptModalOpen(true)}
+                  size="icon"
+                  variant="outline"
+                  className="h-8 w-8"
+                  data-testid="open-transcript-fullscreen"
+                  title="Развернуть расшифровку на весь экран"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </Button>
               </CardHeader>
               <CardContent>
                 <div className="max-h-96 overflow-y-auto pr-4">
@@ -513,7 +546,7 @@ export default function CallQuality() {
                               <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                             </div>
                           </button>
-                          {isExpanded && (
+                          {isExpanded && itemData.comment && (
                             <div className="px-3 pb-3 pt-0 border-t border-muted-foreground/10 bg-muted/30">
                               <p className="text-sm text-muted-foreground">{itemData.comment}</p>
                             </div>
@@ -587,5 +620,6 @@ export default function CallQuality() {
         </div>
       </div>
     </div>
+    </>
   );
 }
