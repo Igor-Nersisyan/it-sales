@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import OpenAI from "openai";
+import multer from "multer";
 import { PROMPTS } from "./prompts";
 import { 
   callAnalysisRequestSchema, 
@@ -199,6 +200,33 @@ export async function registerRoutes(
       res.status(500).json({ 
         error: "Failed to generate script",
         message: "Произошла ошибка при генерации скрипта. Попробуйте ещё раз."
+      });
+    }
+  });
+
+  // Audio Transcription endpoint
+  const upload = multer({ storage: multer.memoryStorage() });
+  app.post("/api/transcribe-audio", upload.single("audio"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No audio file provided" });
+      }
+
+      // Create a File-like object for the Whisper API
+      const file = new File([req.file.buffer], req.file.originalname || "audio.mp3", { type: req.file.mimetype });
+
+      const transcript = await openai.audio.transcriptions.create({
+        file: file,
+        model: "whisper-1",
+        language: "ru",
+      });
+
+      res.json({ transcription: transcript.text });
+    } catch (error: any) {
+      console.error("Transcription error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to transcribe audio",
+        message: "Не удалось транскрибировать аудио. Попробуйте ещё раз."
       });
     }
   });

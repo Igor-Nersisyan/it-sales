@@ -27,12 +27,32 @@ export default function CallQuality() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const analysisMutation = useMutation({
     mutationFn: async (data: { content: string; type: "text" | "audio" }) => {
       const response = await apiRequest("POST", "/api/analyze-call", data);
       return await response.json() as CallAnalysisResult;
+    },
+  });
+
+  const transcribeMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append("audio", file);
+      
+      const response = await fetch("/api/transcribe-audio", {
+        method: "POST",
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to transcribe");
+      }
+      
+      return await response.json() as { transcription: string };
     },
   });
 
@@ -46,9 +66,21 @@ export default function CallQuality() {
       reader.readAsText(file);
     } else if (file.type.startsWith("audio/")) {
       setFileName(file.name);
-      setContent(`[Аудиофайл: ${file.name}]\n\nДля анализа аудио вставьте транскрипцию диалога в текстовое поле.`);
+      setContent(`Транскрибируем аудиофайл: ${file.name}...`);
+      setIsTranscribing(true);
+      
+      transcribeMutation.mutate(file, {
+        onSuccess: (data) => {
+          setContent(data.transcription);
+          setIsTranscribing(false);
+        },
+        onError: () => {
+          setContent(`Ошибка при транскрибации файла ${file.name}. Попробуйте ещё раз.`);
+          setIsTranscribing(false);
+        },
+      });
     }
-  }, []);
+  }, [transcribeMutation]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -196,7 +228,7 @@ export default function CallQuality() {
               <div className="flex gap-3">
                 <Button
                   onClick={handleAnalyze}
-                  disabled={!content.trim() || analysisMutation.isPending}
+                  disabled={!content.trim() || analysisMutation.isPending || isTranscribing}
                   className="flex-1 h-12"
                   data-testid="analyze-button"
                   title={!content.trim() ? "Загрузите файл или вставьте текст диалога" : ""}
@@ -205,6 +237,11 @@ export default function CallQuality() {
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Анализируем...
+                    </>
+                  ) : isTranscribing ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Транскрибируем...
                     </>
                   ) : (
                     <>
@@ -219,6 +256,7 @@ export default function CallQuality() {
                   className="h-12 w-12 shrink-0"
                   data-testid="clear-content-button"
                   title="Очистить текст"
+                  disabled={isTranscribing}
                 >
                   <Eraser className="h-4 w-4" />
                 </Button>
