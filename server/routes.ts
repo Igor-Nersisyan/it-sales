@@ -14,7 +14,7 @@ import {
   type ScriptResult
 } from "@shared/schema";
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+// Using gpt-4o model for reliability
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 // AssemblyAI client for audio transcription with speaker diarization
@@ -81,13 +81,12 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           { role: "system", content: PROMPTS.callAnalysis.system },
           { role: "user", content: PROMPTS.callAnalysis.user(content) },
         ],
         max_completion_tokens: 2000,
-        temperature: 1,
       });
 
       const gptResponse = response.choices[0]?.message?.content;
@@ -154,13 +153,12 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           { role: "system", content: PROMPTS.proposalGeneration.system },
           { role: "user", content: PROMPTS.proposalGeneration.user(parsed.data) },
         ],
         max_completion_tokens: 3000,
-        temperature: 1,
       });
 
       const gptContent = response.choices[0]?.message?.content;
@@ -227,13 +225,12 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           { role: "system", content: PROMPTS.scriptGeneration.system },
           { role: "user", content: userPrompt },
         ],
         max_completion_tokens: 3000,
-        temperature: 1,
       });
 
       const gptResponse = response.choices[0]?.message?.content;
