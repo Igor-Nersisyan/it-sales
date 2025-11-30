@@ -279,16 +279,20 @@ export async function registerRoutes(
 
       const rawResult = parseJsonSafe(response.choices[0]?.message?.content, { speakers: {} });
       
+      console.log("Speaker identification response:", JSON.stringify(rawResult));
+      
       // Replace speakers in transcript
       let identifiedTranscript = transcript;
-      if (rawResult.speakers && typeof rawResult.speakers === "object") {
+      if (rawResult.speakers && typeof rawResult.speakers === "object" && Object.keys(rawResult.speakers).length > 0) {
         for (const [letter, description] of Object.entries(rawResult.speakers)) {
-          const regex = new RegExp(`Спикер ${letter}:`, "g");
+          const cleanLetter = letter.toUpperCase();
+          const regex = new RegExp(`Спикер ${cleanLetter}:`, "g");
+          console.log(`Replacing "Спикер ${cleanLetter}:" with "${description}:"`);
           identifiedTranscript = identifiedTranscript.replace(regex, `${description}:`);
         }
       }
 
-      res.json({ transcript: identifiedTranscript, speakers: rawResult.speakers });
+      res.json({ transcript: identifiedTranscript, speakers: rawResult.speakers || {} });
     } catch (error: any) {
       console.error("Speaker identification error:", error?.message || error);
       res.status(500).json({
