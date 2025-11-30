@@ -17,11 +17,26 @@ export const PROMPTS = {
 Ответь строго в JSON формате:
 {
   "checklist": {
-    "greeting": true/false,
-    "needsIdentification": true/false,
-    "serverNeeds": true/false,
-    "objectionHandling": true/false,
-    "closingAttempt": true/false
+    "greeting": {
+      "passed": true/false,
+      "comment": "объяснение почему засчитан/не засчитан с комментарием"
+    },
+    "needsIdentification": {
+      "passed": true/false,
+      "comment": "объяснение почему засчитан/не засчитан с комментарием"
+    },
+    "serverNeeds": {
+      "passed": true/false,
+      "comment": "объяснение почему засчитан/не засчитан с комментарием"
+    },
+    "objectionHandling": {
+      "passed": true/false,
+      "comment": "объяснение почему засчитан/не засчитан с комментарием"
+    },
+    "closingAttempt": {
+      "passed": true/false,
+      "comment": "объяснение почему засчитан/не засчитан с комментарием"
+    }
   },
   "score": число от 1 до 10,
   "feedback": "общий комментарий к звонку",

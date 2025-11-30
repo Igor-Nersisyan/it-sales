@@ -8,13 +8,18 @@ export const callAnalysisRequestSchema = z.object({
 
 export type CallAnalysisRequest = z.infer<typeof callAnalysisRequestSchema>;
 
+export interface ChecklistItem {
+  passed: boolean;
+  comment: string;
+}
+
 export interface CallAnalysisResult {
   checklist: {
-    greeting: boolean;
-    needsIdentification: boolean;
-    serverNeeds: boolean;
-    objectionHandling: boolean;
-    closingAttempt: boolean;
+    greeting: ChecklistItem;
+    needsIdentification: ChecklistItem;
+    serverNeeds: ChecklistItem;
+    objectionHandling: ChecklistItem;
+    closingAttempt: ChecklistItem;
   };
   score: number;
   feedback: string;

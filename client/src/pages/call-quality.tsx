@@ -15,7 +15,8 @@ import {
   XCircle, 
   Lightbulb,
   TrendingUp,
-  AlertTriangle
+  AlertTriangle,
+  ChevronDown
 } from "lucide-react";
 import type { CallAnalysisResult } from "@shared/schema";
 
@@ -23,6 +24,7 @@ export default function CallQuality() {
   const [content, setContent] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
 
   const analysisMutation = useMutation({
     mutationFn: async (data: { content: string; type: "text" | "audio" }) => {
@@ -63,8 +65,19 @@ export default function CallQuality() {
 
   const handleAnalyze = () => {
     if (content.trim()) {
+      setExpandedItems(new Set());
       analysisMutation.mutate({ content, type: "text" });
     }
+  };
+
+  const toggleExpanded = (key: string) => {
+    const newSet = new Set(expandedItems);
+    if (newSet.has(key)) {
+      newSet.delete(key);
+    } else {
+      newSet.add(key);
+    }
+    setExpandedItems(newSet);
   };
 
   const result = analysisMutation.data;
@@ -214,22 +227,39 @@ export default function CallQuality() {
                   <CardTitle className="text-lg">Чек-лист</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3" data-testid="analysis-checklist">
+                  <div className="space-y-2" data-testid="analysis-checklist">
                     {checklistItems.map((item) => {
-                      const passed = result.checklist[item.key];
+                      const itemData = result.checklist[item.key];
+                      const isExpanded = expandedItems.has(item.key);
                       return (
                         <div
                           key={item.key}
-                          className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
+                          className="rounded-lg border border-muted-foreground/20 overflow-hidden"
                         >
-                          <span className="text-sm">{item.label}</span>
-                          <Badge variant={passed ? "default" : "secondary"}>
-                            {passed ? (
-                              <><CheckCircle2 className="h-3 w-3 mr-1" /> ОК</>
-                            ) : (
-                              <><XCircle className="h-3 w-3 mr-1" /> Нет</>
-                            )}
-                          </Badge>
+                          <button
+                            onClick={() => toggleExpanded(item.key)}
+                            className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors text-left"
+                            data-testid={`checklist-item-${item.key}`}
+                          >
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <span className="text-sm flex-1">{item.label}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge variant={itemData.passed ? "default" : "secondary"}>
+                                {itemData.passed ? (
+                                  <><CheckCircle2 className="h-3 w-3 mr-1" /> ОК</>
+                                ) : (
+                                  <><XCircle className="h-3 w-3 mr-1" /> Нет</>
+                                )}
+                              </Badge>
+                              <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                            </div>
+                          </button>
+                          {isExpanded && (
+                            <div className="px-3 pb-3 pt-0 border-t border-muted-foreground/10 bg-muted/30">
+                              <p className="text-sm text-muted-foreground">{itemData.comment}</p>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
