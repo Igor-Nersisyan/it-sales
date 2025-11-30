@@ -259,13 +259,13 @@ ${result.conclusion}
                     </div>
                     <h3 className="font-bold text-xl text-foreground">Ваши выгоды</h3>
                   </div>
-                  <div className="grid gap-3">
+                  <div className="grid gap-4">
                     {result.benefits.map((benefit, index) => (
-                      <div key={index} className="flex items-start gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 border border-accent/30">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">
+                      <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 border border-accent/30">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-base font-bold flex-col">
                           {index + 1}
                         </div>
-                        <p className="text-foreground leading-relaxed text-base pt-0.5">{benefit}</p>
+                        <p className="text-foreground leading-relaxed text-base">{benefit}</p>
                       </div>
                     ))}
                   </div>
@@ -563,7 +563,7 @@ ${result.conclusion}
               </CardHeader>
               <CardContent>
                 <ScrollArea className="h-[600px] pr-4">
-                  <div className="space-y-8 pr-4" data-testid="proposal-content" ref={pdfContentRef}>
+                  <div className="space-y-8 pr-4 pl-2" data-testid="proposal-content" ref={pdfContentRef}>
                     {/* Introduction */}
                     <div className="border-l-4 border-l-primary pl-6 py-2">
                       <p className="text-foreground leading-relaxed text-base">
@@ -618,13 +618,13 @@ ${result.conclusion}
                         </div>
                         <h3 className="font-bold text-lg text-foreground">Ваши выгоды</h3>
                       </div>
-                      <div className="grid gap-3">
+                      <div className="grid gap-4">
                         {result.benefits.map((benefit, index) => (
-                          <div key={index} className="flex items-start gap-4 p-3 rounded-lg bg-accent/50 dark:bg-accent/10 hover:bg-accent/70 dark:hover:bg-accent/20 transition-colors">
-                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">
+                          <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 hover:bg-accent/70 dark:hover:bg-accent/20 transition-colors">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold flex-col">
                               {index + 1}
                             </div>
-                            <p className="text-foreground leading-relaxed pt-0.5">{benefit}</p>
+                            <p className="text-foreground leading-relaxed">{benefit}</p>
                           </div>
                         ))}
                       </div>
