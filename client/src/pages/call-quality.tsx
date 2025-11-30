@@ -374,13 +374,12 @@ export default function CallQuality() {
     document.body.appendChild(container);
 
     try {
-      const canvas = await html2canvas(container, {
-        useCORS: true,
+      const canvas = await html2canvas(container, { 
+        useCORS: true, 
         scale: 2,
-        backgroundColor: "#ffffff",
-        logging: false,
-        allowTaint: true
+        backgroundColor: "#ffffff"
       });
+      document.body.removeChild(container);
 
       const pdf = new jsPDF({
         orientation: "portrait",
@@ -389,34 +388,26 @@ export default function CallQuality() {
       });
 
       const imgData = canvas.toDataURL("image/png");
-      const pageWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
-      const margin = 10;
-      const imgWidth = pageWidth - 2 * margin;
+      const imgWidth = 210;
+      const pageHeight = 297;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
 
-      // Add first page
-      pdf.addImage(imgData, "PNG", margin, margin, imgWidth, imgHeight);
-
-      // Calculate pages needed
-      let heightLeft = imgHeight - (pageHeight - 2 * margin);
       let position = 0;
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
 
-      // Add remaining pages
       while (heightLeft >= 0) {
         position = heightLeft - imgHeight;
         pdf.addPage();
-        pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
-        heightLeft -= (pageHeight - 2 * margin);
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
       }
 
-      document.body.removeChild(container);
       pdf.save(`analysis_${new Date().toISOString().split("T")[0]}.pdf`);
     } catch (error) {
       console.error("PDF export error:", error);
-      if (container.parentNode) {
-        document.body.removeChild(container);
-      }
+      document.body.removeChild(container);
     }
   }, [result, content]);
 
