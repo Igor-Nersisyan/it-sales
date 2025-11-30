@@ -402,6 +402,7 @@ export async function registerRoutes(
         })),
       ];
 
+      // Get client response
       const response = await openai.chat.completions.create({
         model: "gpt-4.1",
         messages: openaiMessages,
@@ -409,7 +410,37 @@ export async function registerRoutes(
       });
 
       const message = response.choices[0]?.message?.content || "Извините, я не расслышал. Повторите, пожалуйста.";
-      res.json({ message });
+
+      // Analyze user's message for errors
+      let errors = [];
+      if (messages.length >= 2) {
+        try {
+          const errorAnalysisMessages = [
+            { role: "system" as const, content: PROMPTS.errorAnalysis.system },
+            { role: "user" as const, content: PROMPTS.errorAnalysis.user(messages, level) },
+          ];
+
+          const errorResponse = await openai.chat.completions.create({
+            model: "gpt-4.1",
+            messages: errorAnalysisMessages,
+            max_completion_tokens: 500,
+          });
+
+          const errorContent = errorResponse.choices[0]?.message?.content;
+          if (errorContent) {
+            const jsonMatch = errorContent.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              errors = parsed.errors || [];
+            }
+          }
+        } catch (errorErr) {
+          console.error("Error analysis failed:", errorErr);
+          // Continue without error analysis if it fails
+        }
+      }
+
+      res.json({ message, errors: errors.length > 0 ? errors : undefined });
     } catch (error: any) {
       console.error("Chat error:", error?.message || error);
       res.status(500).json({ 

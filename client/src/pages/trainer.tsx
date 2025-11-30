@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { 
   Send, 
   Loader2, 
@@ -15,7 +16,9 @@ import {
   Building2,
   MessageSquare,
   AlertCircle,
-  ChevronRight
+  ChevronRight,
+  AlertTriangle,
+  Lightbulb
 } from "lucide-react";
 import type { ChatMessage, ChatResponse } from "@shared/schema";
 
@@ -67,6 +70,7 @@ export default function Trainer() {
   const [selectedLevel, setSelectedLevel] = useState<Level | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
+  const [lastErrors, setLastErrors] = useState<any[]>([]);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -77,6 +81,7 @@ export default function Trainer() {
     },
     onSuccess: (data) => {
       setMessages((prev) => [...prev, { role: "assistant", content: data.message }]);
+      setLastErrors(data.errors || []);
     },
   });
 
@@ -101,6 +106,7 @@ export default function Trainer() {
     setSelectedLevel(null);
     setMessages([]);
     setInput("");
+    setLastErrors([]);
   };
 
   const startLevel = (level: Level) => {
@@ -118,6 +124,7 @@ export default function Trainer() {
       }
     ]);
     setInput("");
+    setLastErrors([]);
   };
 
   useEffect(() => {
@@ -279,6 +286,21 @@ export default function Trainer() {
                     <AlertCircle className="h-4 w-4" />
                     Ошибка отправки. Попробуйте ещё раз.
                   </div>
+                </div>
+              )}
+
+              {lastErrors.length > 0 && (
+                <div className="space-y-2 mt-4">
+                  {lastErrors.map((errorItem, idx) => (
+                    <Alert key={idx} variant="destructive" className="border-red-200 dark:border-red-900">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle className="text-sm font-semibold">{errorItem.error}</AlertTitle>
+                      <AlertDescription className="text-xs mt-1 flex items-start gap-2">
+                        <Lightbulb className="h-3 w-3 shrink-0 mt-0.5" />
+                        <span>{errorItem.advice}</span>
+                      </AlertDescription>
+                    </Alert>
+                  ))}
                 </div>
               )}
             </div>

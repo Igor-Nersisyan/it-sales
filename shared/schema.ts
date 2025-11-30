@@ -86,8 +86,14 @@ export const chatRequestSchema = z.object({
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
+export interface ErrorFeedback {
+  error: string;
+  advice: string;
+}
+
 export interface ChatResponse {
   message: string;
+  errors?: ErrorFeedback[];
 }
 
 // Legacy user types (keeping for compatibility)
