@@ -112,10 +112,33 @@ ${result.conclusion}
     
     try {
       setIsExporting(true);
-      const canvas = await html2canvas(pdfContentRef.current, {
+      
+      // Fix html2canvas flexbox rendering issues - convert all flex containers to table-cell with vertical-align
+      const element = pdfContentRef.current;
+      const originalStyles = new Map();
+      
+      // Find all flex containers and convert them
+      const flexContainers = element.querySelectorAll('[style*="display"]');
+      flexContainers.forEach((el: HTMLElement) => {
+        const style = el.getAttribute('style');
+        if (style && style.includes('display: \'flex\'') || style.includes('display: flex')) {
+          originalStyles.set(el, style);
+          const newStyle = style
+            .replace(/display:\s*['"]?flex['"]?/g, 'display: inline-block')
+            .replace(/alignItems:\s*['"]?center['"]?/g, 'verticalAlign: middle');
+          el.setAttribute('style', newStyle);
+        }
+      });
+      
+      const canvas = await html2canvas(element, {
         scale: 2,
         backgroundColor: "#ffffff",
         logging: false,
+      });
+      
+      // Restore original styles
+      originalStyles.forEach((style, el) => {
+        el.setAttribute('style', style);
       });
       
       const imgData = canvas.toDataURL("image/png");
