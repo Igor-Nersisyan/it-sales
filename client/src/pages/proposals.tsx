@@ -32,7 +32,10 @@ import {
   Sparkles,
   Maximize2,
   X,
-  Download
+  Download,
+  TrendingUp,
+  Checkmark,
+  ArrowRight
 } from "lucide-react";
 import { proposalRequestSchema, type ProposalRequest, type ProposalResult } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -198,64 +201,80 @@ ${result.conclusion}
           </div>
           </div>
         </div>
-        <div className="flex-1 overflow-auto flex justify-center">
+        <div className="flex-1 overflow-auto flex justify-center bg-background">
           <div className="p-8 max-w-4xl w-full">
             <ScrollArea className="h-full pr-4">
-              <div className="space-y-6" data-testid="proposal-content-fullscreen">
-                <div>
-                  <p className="text-muted-foreground leading-relaxed">
+              <div className="space-y-8" data-testid="proposal-content-fullscreen">
+                {/* Introduction */}
+                <div className="border-l-4 border-l-primary pl-6 py-2">
+                  <p className="text-foreground leading-relaxed text-lg">
                     {result.introduction}
                   </p>
                 </div>
 
-                <Separator />
-
-                <div>
-                  <h3 className="font-semibold text-lg mb-3">Анализ ситуации</h3>
-                  <p className="text-muted-foreground leading-relaxed">
+                {/* Problem Analysis Section */}
+                <div className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-lg">
+                      <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                    </div>
+                    <h3 className="font-bold text-xl text-foreground">Анализ ситуации</h3>
+                  </div>
+                  <p className="text-foreground leading-relaxed text-base">
                     {result.problemAnalysis}
                   </p>
                 </div>
 
-                <Separator />
-
-                <div>
-                  <h3 className="font-semibold text-lg mb-3">Наше решение</h3>
-                  <p className="text-muted-foreground leading-relaxed">
+                {/* Solution Section */}
+                <div className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg">
+                      <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    </div>
+                    <h3 className="font-bold text-xl text-foreground">Наше решение</h3>
+                  </div>
+                  <p className="text-foreground leading-relaxed text-base">
                     {result.solution}
                   </p>
                 </div>
 
-                <Separator />
-
-                <div>
-                  <h3 className="font-semibold text-lg mb-3">Стоимость</h3>
-                  <p className="text-muted-foreground leading-relaxed">
+                {/* Pricing Section */}
+                <div className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-green-100 dark:bg-green-900/40 rounded-lg">
+                      <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    </div>
+                    <h3 className="font-bold text-xl text-foreground">Стоимость</h3>
+                  </div>
+                  <p className="text-foreground leading-relaxed font-medium text-base">
                     {result.pricing}
                   </p>
                 </div>
 
-                <Separator />
-
+                {/* Benefits Section */}
                 <div>
-                  <h3 className="font-semibold text-lg mb-4">Ваши выгоды</h3>
-                  <div className="space-y-3">
+                  <div className="flex items-center gap-3 mb-5">
+                    <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg">
+                      <Sparkles className="h-5 w-5 text-primary" />
+                    </div>
+                    <h3 className="font-bold text-xl text-foreground">Ваши выгоды</h3>
+                  </div>
+                  <div className="grid gap-3">
                     {result.benefits.map((benefit, index) => (
-                      <div key={index} className="flex items-start gap-3">
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-medium">
+                      <div key={index} className="flex items-start gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 border border-accent/30">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">
                           {index + 1}
                         </div>
-                        <p className="text-muted-foreground">{benefit}</p>
+                        <p className="text-foreground leading-relaxed text-base pt-0.5">{benefit}</p>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <Separator />
-
-                <div className="p-4 rounded-lg bg-muted/50">
-                  <p className="text-muted-foreground leading-relaxed">
-                    {result.conclusion}
+                {/* Conclusion */}
+                <div className="border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10 p-6 rounded-lg">
+                  <p className="text-foreground leading-relaxed font-medium italic text-base">
+                    "{result.conclusion}"
                   </p>
                 </div>
               </div>
@@ -544,61 +563,77 @@ ${result.conclusion}
               </CardHeader>
               <CardContent>
                 <ScrollArea className="h-[600px] pr-4">
-                  <div className="space-y-6" data-testid="proposal-content" ref={pdfContentRef}>
-                    <div>
-                      <p className="text-muted-foreground leading-relaxed">
+                  <div className="space-y-8 pr-4" data-testid="proposal-content" ref={pdfContentRef}>
+                    {/* Introduction */}
+                    <div className="border-l-4 border-l-primary pl-6 py-2">
+                      <p className="text-foreground leading-relaxed text-base">
                         {result.introduction}
                       </p>
                     </div>
 
-                    <Separator />
-
-                    <div>
-                      <h3 className="font-semibold text-lg mb-3">Анализ ситуации</h3>
-                      <p className="text-muted-foreground leading-relaxed">
+                    {/* Problem Analysis Section */}
+                    <div className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-lg">
+                          <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                        </div>
+                        <h3 className="font-bold text-lg text-foreground">Анализ ситуации</h3>
+                      </div>
+                      <p className="text-foreground leading-relaxed">
                         {result.problemAnalysis}
                       </p>
                     </div>
 
-                    <Separator />
-
-                    <div>
-                      <h3 className="font-semibold text-lg mb-3">Наше решение</h3>
-                      <p className="text-muted-foreground leading-relaxed">
+                    {/* Solution Section */}
+                    <div className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg">
+                          <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                        </div>
+                        <h3 className="font-bold text-lg text-foreground">Наше решение</h3>
+                      </div>
+                      <p className="text-foreground leading-relaxed">
                         {result.solution}
                       </p>
                     </div>
 
-                    <Separator />
-
-                    <div>
-                      <h3 className="font-semibold text-lg mb-3">Стоимость</h3>
-                      <p className="text-muted-foreground leading-relaxed">
+                    {/* Pricing Section */}
+                    <div className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 bg-green-100 dark:bg-green-900/40 rounded-lg">
+                          <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                        </div>
+                        <h3 className="font-bold text-lg text-foreground">Стоимость</h3>
+                      </div>
+                      <p className="text-foreground leading-relaxed font-medium">
                         {result.pricing}
                       </p>
                     </div>
 
-                    <Separator />
-
+                    {/* Benefits Section */}
                     <div>
-                      <h3 className="font-semibold text-lg mb-4">Ваши выгоды</h3>
-                      <div className="space-y-3">
+                      <div className="flex items-center gap-3 mb-5">
+                        <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg">
+                          <Sparkles className="h-5 w-5 text-primary" />
+                        </div>
+                        <h3 className="font-bold text-lg text-foreground">Ваши выгоды</h3>
+                      </div>
+                      <div className="grid gap-3">
                         {result.benefits.map((benefit, index) => (
-                          <div key={index} className="flex items-start gap-3">
-                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-medium">
+                          <div key={index} className="flex items-start gap-4 p-3 rounded-lg bg-accent/50 dark:bg-accent/10 hover:bg-accent/70 dark:hover:bg-accent/20 transition-colors">
+                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">
                               {index + 1}
                             </div>
-                            <p className="text-muted-foreground">{benefit}</p>
+                            <p className="text-foreground leading-relaxed pt-0.5">{benefit}</p>
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    <Separator />
-
-                    <div className="p-4 rounded-lg bg-muted/50">
-                      <p className="text-muted-foreground leading-relaxed">
-                        {result.conclusion}
+                    {/* Conclusion */}
+                    <div className="border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10 p-6 rounded-lg">
+                      <p className="text-foreground leading-relaxed font-medium italic">
+                        "{result.conclusion}"
                       </p>
                     </div>
                   </div>
