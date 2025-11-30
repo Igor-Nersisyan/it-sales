@@ -90,7 +90,10 @@ export async function registerRoutes(
         max_completion_tokens: 2000,
       });
 
-      const rawResult = parseJsonSafe(response.choices[0]?.message?.content, {});
+      const gptResponse = response.choices[0]?.message?.content;
+      console.log("Call analysis GPT response:", gptResponse);
+      
+      const rawResult = parseJsonSafe(gptResponse, defaultCallAnalysis);
       
       const result: CallAnalysisResult = {
         checklist: {
