@@ -518,6 +518,29 @@ export default function CallQuality() {
         </div>
 
         <div className="flex-1 flex flex-col gap-6 overflow-y-auto">
+          {content && !result && (
+            <Card className="border-dashed">
+              <CardHeader className="flex flex-row items-center justify-between pb-3">
+                <CardTitle className="text-lg">Расшифровка диалога</CardTitle>
+                <Button
+                  onClick={() => setIsTranscriptModalOpen(true)}
+                  size="icon"
+                  variant="outline"
+                  className="h-8 w-8"
+                  data-testid="open-transcript-fullscreen"
+                  title="Развернуть расшифровку на весь экран"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <div className="max-h-96 overflow-y-auto pr-4">
+                  <TranscriptDisplay transcript={content} />
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {analysisMutation.isPending && (
             <Card>
               <CardContent className="p-12">
