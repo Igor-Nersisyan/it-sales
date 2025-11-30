@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import OpenAI from "openai";
 import multer from "multer";
+import { AssemblyAI } from "assemblyai";
 import { PROMPTS } from "./prompts";
 import { 
   callAnalysisRequestSchema, 
@@ -15,6 +16,9 @@ import {
 
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+// AssemblyAI client for audio transcription with speaker diarization
+const assemblyai = new AssemblyAI({ apiKey: process.env.assemblyai_api_key || process.env.assemblyai_api_ley });
 
 function parseJsonSafe<T>(content: string | null, defaultValue: T): T {
   if (!content) return defaultValue;
@@ -212,16 +216,25 @@ export async function registerRoutes(
         return res.status(400).json({ error: "No audio file provided" });
       }
 
-      // Create a File-like object for the Whisper API
-      const file = new File([req.file.buffer], req.file.originalname || "audio.mp3", { type: req.file.mimetype });
-
-      const transcript = await openai.audio.transcriptions.create({
-        file: file,
-        model: "whisper-1",
-        language: "ru",
+      // Transcribe audio with AssemblyAI with speaker diarization
+      const transcript = await assemblyai.transcripts.transcribe({
+        audio_data: req.file.buffer,
+        language_code: "ru",
+        speaker_labels: true,
       });
 
-      res.json({ transcription: transcript.text });
+      // Format the transcript with speaker labels
+      let formattedTranscript = "";
+      if (transcript.utterances) {
+        for (const utterance of transcript.utterances) {
+          const speaker = utterance.speaker ? `Спикер ${utterance.speaker}` : "Неизвестный спикер";
+          formattedTranscript += `${speaker}: ${utterance.text}\n\n`;
+        }
+      } else {
+        formattedTranscript = transcript.text || "";
+      }
+
+      res.json({ transcription: formattedTranscript });
     } catch (error: any) {
       console.error("Transcription error:", error?.message || error);
       res.status(500).json({ 
