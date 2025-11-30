@@ -250,7 +250,7 @@ export default function Scripts() {
           )}
 
           {result && (
-            <Card>
+            <Card className="flex flex-col h-screen">
               <CardHeader>
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -264,8 +264,8 @@ export default function Scripts() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-[500px] pr-4">
+              <CardContent className="flex-1 overflow-hidden">
+                <ScrollArea className="h-full pr-4">
                   <div className="space-y-4" data-testid="script-steps">
                     {result.steps.map((step, index) => (
                       <Card key={index} className="overflow-hidden">
