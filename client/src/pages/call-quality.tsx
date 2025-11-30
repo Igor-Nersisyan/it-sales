@@ -117,7 +117,9 @@ export default function CallQuality() {
         throw new Error(error.message || "Failed to identify speakers");
       }
       
-      return await response.json() as { transcript: string; speakers: Record<string, string> };
+      const result = await response.json() as { transcript: string; speakers: Record<string, string> };
+      setContent(result.transcript);
+      return result;
     },
   });
 
@@ -251,6 +253,7 @@ export default function CallQuality() {
         backgroundColor: "#ffffff",
         useCORS: true,
         allowTaint: true,
+        windowHeight: element.scrollHeight * 2,
       });
 
       const imgData = canvas.toDataURL("image/png");
@@ -265,16 +268,30 @@ export default function CallQuality() {
       const imgWidth = pageWidth - 20;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-      let yPosition = 10;
-      let remainingHeight = imgHeight;
+      let yOffset = 0;
+      let currentPage = 0;
 
-      pdf.addImage(imgData, "PNG", 10, yPosition, imgWidth, imgHeight);
+      while (yOffset < imgHeight) {
+        if (currentPage > 0) {
+          pdf.addPage();
+        }
 
-      let currentHeight = imgHeight;
-      while (currentHeight > pageHeight - 20) {
-        pdf.addPage();
-        currentHeight -= (pageHeight - 20);
-        pdf.addImage(imgData, "PNG", 10, 10, imgWidth, imgHeight);
+        const sliceHeight = Math.min(pageHeight - 20, imgHeight - yOffset);
+        const sourceY = (yOffset / imgHeight) * canvas.height;
+        const sourceHeight = (sliceHeight / imgHeight) * canvas.height;
+
+        const sliceCanvas = document.createElement("canvas");
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = sourceHeight;
+        const ctx = sliceCanvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(canvas, 0, sourceY, canvas.width, sourceHeight, 0, 0, canvas.width, sourceHeight);
+          const sliceData = sliceCanvas.toDataURL("image/png");
+          pdf.addImage(sliceData, "PNG", 10, 10, imgWidth, sliceHeight);
+        }
+
+        yOffset += sliceHeight;
+        currentPage++;
       }
 
       pdf.save(`call-analysis-${new Date().toISOString().split('T')[0]}.pdf`);
@@ -501,29 +518,6 @@ export default function CallQuality() {
         </div>
 
         <div className="flex-1 flex flex-col gap-6 overflow-y-auto">
-          {content && !analysisMutation.isError && (
-            <Card className="border-dashed">
-              <CardHeader className="flex flex-row items-center justify-between pb-3">
-                <CardTitle className="text-lg">Расшифровка диалога</CardTitle>
-                <Button
-                  onClick={() => setIsTranscriptModalOpen(true)}
-                  size="icon"
-                  variant="outline"
-                  className="h-8 w-8"
-                  data-testid="open-transcript-fullscreen"
-                  title="Развернуть расшифровку на весь экран"
-                >
-                  <Maximize2 className="h-4 w-4" />
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <div className="max-h-96 overflow-y-auto pr-4">
-                  <TranscriptDisplay transcript={content} />
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
           {analysisMutation.isPending && (
             <Card>
               <CardContent className="p-12">
@@ -552,7 +546,7 @@ export default function CallQuality() {
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm leading-none">
                       {result.score}
                     </div>
                     <span>из 10 баллов</span>
@@ -587,15 +581,15 @@ export default function CallQuality() {
                             <div className="flex items-center gap-3 flex-1 min-w-0">
                               <span className="text-sm flex-1">{item.label}</span>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <Badge variant={itemData.passed ? "default" : "secondary"}>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Badge variant={itemData.passed ? "default" : "secondary"} className="flex items-center gap-1">
                                 {itemData.passed ? (
-                                  <><CheckCircle2 className="h-3 w-3 mr-1" /> ОК</>
+                                  <><CheckCircle2 className="h-3 w-3" /> ОК</>
                                 ) : (
-                                  <><XCircle className="h-3 w-3 mr-1" /> Нет</>
+                                  <><XCircle className="h-3 w-3" /> Нет</>
                                 )}
                               </Badge>
-                              <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                              <ChevronDown className={`h-4 w-4 transition-transform shrink-0 ${isExpanded ? 'rotate-180' : ''}`} />
                             </div>
                           </button>
                           {isExpanded && itemData.comment && (
@@ -614,15 +608,15 @@ export default function CallQuality() {
                 <Card>
                   <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
-                      <TrendingUp className="h-5 w-5" />
+                      <TrendingUp className="h-5 w-5 shrink-0" />
                       Сильные стороны
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-3">
                       {result.strengths.map((item, i) => (
-                        <li key={i} className="text-sm text-muted-foreground flex items-start gap-3">
-                          <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
+                        <li key={i} className="text-sm text-muted-foreground flex items-center gap-3">
+                          <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -633,15 +627,15 @@ export default function CallQuality() {
                 <Card>
                   <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                      <Lightbulb className="h-5 w-5" />
+                      <Lightbulb className="h-5 w-5 shrink-0" />
                       Что улучшить
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-3">
                       {result.improvements.map((item, i) => (
-                        <li key={i} className="text-sm text-muted-foreground flex items-start gap-3">
-                          <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
+                        <li key={i} className="text-sm text-muted-foreground flex items-center gap-3">
+                          <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -656,9 +650,7 @@ export default function CallQuality() {
                     <CardTitle className="text-lg">Расшифровка диалога</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="max-h-96 overflow-y-auto pr-4">
-                      <TranscriptDisplay transcript={content} />
-                    </div>
+                    <TranscriptDisplay transcript={content} />
                   </CardContent>
                 </Card>
               )}
