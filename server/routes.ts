@@ -81,7 +81,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4-turbo",
+        model: "gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.callAnalysis.system },
           { role: "user", content: PROMPTS.callAnalysis.user(content) },
@@ -153,7 +153,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4-turbo",
+        model: "gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.proposalGeneration.system },
           { role: "user", content: PROMPTS.proposalGeneration.user(parsed.data) },
@@ -225,7 +225,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4-turbo",
+        model: "gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.scriptGeneration.system },
           { role: "user", content: userPrompt },
