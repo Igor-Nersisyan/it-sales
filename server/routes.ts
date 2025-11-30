@@ -213,30 +213,45 @@ export async function registerRoutes(
   app.post("/api/transcribe-audio", upload.single("audio"), async (req, res) => {
     try {
       if (!req.file) {
+        console.error("No audio file provided in request");
         return res.status(400).json({ error: "No audio file provided" });
       }
 
+      console.log("Starting transcription for file:", req.file.originalname);
+      console.log("File size:", req.file.size, "bytes");
+      console.log("File mimetype:", req.file.mimetype);
+
       // Transcribe audio with AssemblyAI with speaker diarization
       const transcript = await assemblyai.transcripts.transcribe({
-        audio_data: req.file.buffer,
+        audio: req.file.buffer,
         language_code: "ru",
         speaker_labels: true,
       });
 
+      console.log("Transcription completed, status:", transcript.status);
+      console.log("Utterances count:", transcript.utterances?.length || 0);
+
       // Format the transcript with speaker labels
       let formattedTranscript = "";
-      if (transcript.utterances) {
+      if (transcript.utterances && transcript.utterances.length > 0) {
         for (const utterance of transcript.utterances) {
           const speaker = utterance.speaker ? `Спикер ${utterance.speaker}` : "Неизвестный спикер";
           formattedTranscript += `${speaker}: ${utterance.text}\n\n`;
         }
       } else {
+        console.log("No utterances, using full text:", transcript.text?.substring(0, 100));
         formattedTranscript = transcript.text || "";
       }
 
       res.json({ transcription: formattedTranscript });
     } catch (error: any) {
-      console.error("Transcription error:", error?.message || error);
+      console.error("Transcription error details:", {
+        message: error?.message,
+        code: error?.code,
+        status: error?.status,
+        stack: error?.stack,
+        fullError: JSON.stringify(error)
+      });
       res.status(500).json({ 
         error: "Failed to transcribe audio",
         message: "Не удалось транскрибировать аудио. Попробуйте ещё раз."
