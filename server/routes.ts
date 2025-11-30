@@ -86,23 +86,25 @@ export async function registerRoutes(
           { role: "system", content: PROMPTS.callAnalysis.system },
           { role: "user", content: PROMPTS.callAnalysis.user(content) },
         ],
-        response_format: { type: "json_object" },
         max_completion_tokens: 2000,
+        temperature: 1,
       });
 
       const gptResponse = response.choices[0]?.message?.content;
-      console.log("Raw GPT response:", {
-        responseText: gptResponse,
-        responseLength: gptResponse?.length || 0,
-        fullResponse: response.choices[0]?.message,
-      });
       
       if (!gptResponse || gptResponse.trim().length === 0) {
         console.error("Empty GPT response received");
         return res.json(defaultCallAnalysis);
       }
       
-      const rawResult = parseJsonSafe(gptResponse, defaultCallAnalysis);
+      // Extract JSON from response
+      let jsonStr = gptResponse;
+      const jsonMatch = gptResponse.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        jsonStr = jsonMatch[0];
+      }
+      
+      const rawResult = parseJsonSafe(jsonStr, defaultCallAnalysis);
       console.log("Parsed result:", rawResult);
       
       // Parse checklist with support for both old (boolean) and new (object with passed/comment) format
@@ -157,11 +159,23 @@ export async function registerRoutes(
           { role: "system", content: PROMPTS.proposalGeneration.system },
           { role: "user", content: PROMPTS.proposalGeneration.user(parsed.data) },
         ],
-        response_format: { type: "json_object" },
         max_completion_tokens: 3000,
+        temperature: 1,
       });
 
-      const rawResult = parseJsonSafe(response.choices[0]?.message?.content, {});
+      const gptContent = response.choices[0]?.message?.content;
+      if (!gptContent) {
+        return res.json(defaultProposal);
+      }
+      
+      // Extract JSON from response
+      let jsonStr = gptContent;
+      const jsonMatch = gptContent.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        jsonStr = jsonMatch[0];
+      }
+      
+      const rawResult = parseJsonSafe(jsonStr, {});
       
       const result: ProposalResult = {
         title: String(rawResult.title || `Коммерческое предложение для ${parsed.data.companyName}`),
@@ -218,23 +232,29 @@ export async function registerRoutes(
           { role: "system", content: PROMPTS.scriptGeneration.system },
           { role: "user", content: userPrompt },
         ],
-        response_format: { type: "json_object" },
         max_completion_tokens: 3000,
+        temperature: 1,
       });
 
       const gptResponse = response.choices[0]?.message?.content;
-      console.log("GPT response:", gptResponse?.substring(0, 200));
-
+      
       if (!gptResponse || gptResponse.trim().length === 0) {
-        console.log("Empty response, using default script");
+        console.error("Empty response from OpenAI");
         return res.json(defaultScript);
+      }
+
+      // Extract JSON from response (may be wrapped in text)
+      let jsonStr = gptResponse;
+      const jsonMatch = gptResponse.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        jsonStr = jsonMatch[0];
       }
 
       let rawResult: any = {};
       try {
-        rawResult = JSON.parse(gptResponse);
+        rawResult = JSON.parse(jsonStr);
       } catch (e) {
-        console.log("JSON parse error, using default script. Raw response:", gptResponse?.substring(0, 100));
+        console.error("JSON parse error:", e, "Response:", gptResponse.substring(0, 200));
         return res.json(defaultScript);
       }
       
