@@ -196,18 +196,21 @@ export async function registerRoutes(
       
       // Build personalized prompt with company context
       let userPrompt = baseScenarioPrompt;
-      if (companyDescription) {
-        userPrompt += `\n\nОписание компании/услуги: ${companyDescription}`;
+      const contextParts = [];
+      
+      if (companyDescription?.trim()) {
+        contextParts.push(`Контекст компании: ${companyDescription.trim()}`);
       }
-      if (keyUSPs) {
-        userPrompt += `\n\nОсновные УТП (преимущества): ${keyUSPs}`;
+      if (keyUSPs?.trim()) {
+        contextParts.push(`Наши преимущества: ${keyUSPs.trim()}`);
       }
-      if (possibleObjections) {
-        userPrompt += `\n\nВозможные возражения клиента, на которые нужно подготовить ответы: ${possibleObjections}`;
+      if (possibleObjections?.trim()) {
+        contextParts.push(`Возможные возражения: ${possibleObjections.trim()}`);
       }
-
-      console.log("Script generation request:", { scenarioType, companyDescription, keyUSPs, possibleObjections });
-      console.log("Full user prompt being sent:", userPrompt);
+      
+      if (contextParts.length > 0) {
+        userPrompt += "\n\n" + contextParts.join("\n");
+      }
 
       const response = await openai.chat.completions.create({
         model: "gpt-5",
