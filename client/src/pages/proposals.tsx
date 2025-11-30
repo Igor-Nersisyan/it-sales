@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -31,10 +31,13 @@ import {
   Check,
   Sparkles,
   Maximize2,
-  X
+  X,
+  Download
 } from "lucide-react";
 import { proposalRequestSchema, type ProposalRequest, type ProposalResult } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
 
 export default function Proposals() {
   const { toast } = useToast();
@@ -42,6 +45,8 @@ export default function Proposals() {
   const [computerUnknown, setComputerUnknown] = useState(false);
   const [serverUnknown, setServerUnknown] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const pdfContentRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<ProposalRequest>({
     resolver: zodResolver(proposalRequestSchema),
@@ -99,6 +104,57 @@ ${result.conclusion}
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const exportToPdf = async () => {
+    if (!result || !pdfContentRef.current) return;
+    
+    try {
+      setIsExporting(true);
+      const canvas = await html2canvas(pdfContentRef.current, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+      
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+      });
+      
+      const imgWidth = 210;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
+      
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= 297;
+      
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= 297;
+      }
+      
+      const fileName = `КП_${result.title.replace(/[^а-яА-Я0-9]/g, "_")}_${new Date().toLocaleDateString().replace(/\//g, "-")}.pdf`;
+      pdf.save(fileName);
+      
+      toast({
+        title: "Скачано",
+        description: "КП скачано в PDF",
+      });
+    } catch (error) {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось экспортировать в PDF",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   if (isFullscreen && result) {
     return (
       <div className="fixed inset-0 bg-background z-50 flex flex-col">
@@ -106,6 +162,19 @@ ${result.conclusion}
           <div className="flex items-center justify-between w-full max-w-4xl">
             <h2 className="text-xl font-semibold">{result.title}</h2>
             <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportToPdf}
+              disabled={isExporting}
+              data-testid="export-pdf-button-fullscreen"
+            >
+              {isExporting ? (
+                <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Экспортируем</>
+              ) : (
+                <><Download className="h-4 w-4 mr-2" /> Скачать PDF</>
+              )}
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -440,6 +509,19 @@ ${result.conclusion}
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={exportToPdf}
+                    disabled={isExporting}
+                    data-testid="export-pdf-button"
+                  >
+                    {isExporting ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Экспортируем</>
+                    ) : (
+                      <><Download className="h-4 w-4 mr-2" /> Скачать PDF</>
+                    )}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => setIsFullscreen(true)}
                     data-testid="button-fullscreen"
                   >
@@ -462,7 +544,7 @@ ${result.conclusion}
               </CardHeader>
               <CardContent>
                 <ScrollArea className="h-[600px] pr-4">
-                  <div className="space-y-6" data-testid="proposal-content">
+                  <div className="space-y-6" data-testid="proposal-content" ref={pdfContentRef}>
                     <div>
                       <p className="text-muted-foreground leading-relaxed">
                         {result.introduction}
