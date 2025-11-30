@@ -262,9 +262,9 @@ ${result.conclusion}
                   <div className="grid gap-4">
                     {result.benefits.map((benefit, index) => (
                       <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 border border-accent/30">
-                        <div className="rounded-full bg-primary text-primary-foreground text-base font-bold shrink-0" style={{width: '2.25rem', height: '2.25rem', display: 'grid', placeItems: 'center', lineHeight: '1'}}>
+                        <span className="rounded-full bg-primary text-primary-foreground text-base font-bold shrink-0 flex-none" style={{width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', padding: '0', lineHeight: '1'}}>
                           {index + 1}
-                        </div>
+                        </span>
                         <p className="text-foreground leading-relaxed text-base">{benefit}</p>
                       </div>
                     ))}
@@ -621,9 +621,9 @@ ${result.conclusion}
                       <div className="grid gap-4">
                         {result.benefits.map((benefit, index) => (
                           <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 hover:bg-accent/70 dark:hover:bg-accent/20 transition-colors">
-                            <div className="rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0" style={{width: '2rem', height: '2rem', display: 'grid', placeItems: 'center', lineHeight: '1'}}>
+                            <span className="rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0 flex-none" style={{width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', padding: '0', lineHeight: '1'}}>
                               {index + 1}
-                            </div>
+                            </span>
                             <p className="text-foreground leading-relaxed">{benefit}</p>
                           </div>
                         ))}
