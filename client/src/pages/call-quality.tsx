@@ -148,9 +148,16 @@ export default function CallQuality() {
               </div>
 
               {fileName && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-muted">
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium truncate">{fileName}</span>
+                <div className="flex flex-col gap-2 p-3 rounded-lg bg-muted">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium truncate">{fileName}</span>
+                  </div>
+                  {content && (
+                    <div className="text-xs text-muted-foreground bg-background/50 p-2 rounded max-h-20 overflow-y-auto">
+                      <p className="line-clamp-3">{content.substring(0, 200)}{content.length > 200 ? '...' : ''}</p>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -167,6 +174,7 @@ export default function CallQuality() {
                 disabled={!content.trim() || analysisMutation.isPending}
                 className="w-full h-12"
                 data-testid="analyze-button"
+                title={!content.trim() ? "Загрузите файл или вставьте текст диалога" : ""}
               >
                 {analysisMutation.isPending ? (
                   <>
@@ -174,7 +182,9 @@ export default function CallQuality() {
                     Анализируем...
                   </>
                 ) : (
-                  "Проанализировать звонок"
+                  <>
+                    {fileName && content ? "Анализировать загруженный файл" : "Проанализировать звонок"}
+                  </>
                 )}
               </Button>
             </CardContent>
