@@ -649,6 +649,19 @@ export default function CallQuality() {
                   </CardContent>
                 </Card>
               </div>
+
+              {content && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">Расшифровка диалога</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="max-h-96 overflow-y-auto pr-4">
+                      <TranscriptDisplay transcript={content} />
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
               </div>
 
               <Button
