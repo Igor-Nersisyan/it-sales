@@ -374,82 +374,40 @@ export default function CallQuality() {
     document.body.appendChild(container);
 
     try {
+      const canvas = await html2canvas(container, {
+        useCORS: true,
+        scale: 2,
+        backgroundColor: "#ffffff",
+        logging: false,
+        allowTaint: true
+      });
+
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
         format: "a4"
       });
 
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgData = canvas.toDataURL("image/png");
+      const pageWidth = 210; // A4 width in mm
+      const pageHeight = 297; // A4 height in mm
       const margin = 10;
-      const maxWidth = pageWidth - 2 * margin;
-      
-      let currentYPosition = margin;
+      const imgWidth = pageWidth - 2 * margin;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-      // Function to add element to PDF with intelligent page breaks
-      const addElementToPage = async (element: HTMLElement) => {
-        const canvas = await html2canvas(element, {
-          useCORS: true,
-          scale: 2,
-          backgroundColor: "#ffffff",
-          logging: false,
-          allowTaint: true
-        });
+      // Add first page
+      pdf.addImage(imgData, "PNG", margin, margin, imgWidth, imgHeight);
 
-        const imgData = canvas.toDataURL("image/png");
-        const imgHeight = (canvas.height * maxWidth) / canvas.width;
-        const pageHeightAvailable = pageHeight - 2 * margin;
+      // Calculate pages needed
+      let heightLeft = imgHeight - (pageHeight - 2 * margin);
+      let position = 0;
 
-        // If element fits on current page
-        if (currentYPosition + imgHeight <= pageHeight - margin) {
-          pdf.addImage(imgData, "PNG", margin, currentYPosition, maxWidth, imgHeight);
-          currentYPosition += imgHeight + 3;
-        } else {
-          // Start new page
-          pdf.addPage();
-          currentYPosition = margin;
-          pdf.addImage(imgData, "PNG", margin, currentYPosition, maxWidth, imgHeight);
-          currentYPosition = margin + imgHeight + 3;
-        }
-      };
-
-      // Process each main section
-      const mainSections = container.querySelector("div > div");
-      if (mainSections) {
-        const children = Array.from(mainSections.children);
-        
-        for (const child of children) {
-          if (child instanceof HTMLElement) {
-            // For transcript section, split it into individual messages
-            const transcriptHeading = child.querySelector("h2");
-            if (transcriptHeading && transcriptHeading.textContent?.includes("Расшифровка диалога")) {
-              // Add the heading
-              const headingDiv = document.createElement("div");
-              headingDiv.style.cssText = "margin-bottom: 16px;";
-              headingDiv.innerHTML = `<h2 style="font-size: 18px; font-weight: bold; margin: 24px 0 16px 0; border-bottom: 1px solid #ddd; padding-bottom: 8px;">Расшифровка диалога</h2>`;
-              await addElementToPage(headingDiv);
-
-              // Get all individual speaker blocks
-              const transcriptContent = child.querySelector("div");
-              if (transcriptContent) {
-                const speakerBlocks = Array.from(transcriptContent.children);
-                
-                for (const block of speakerBlocks) {
-                  if (block instanceof HTMLElement) {
-                    // Create wrapper for individual message
-                    const messageWrapper = document.createElement("div");
-                    messageWrapper.appendChild(block.cloneNode(true));
-                    await addElementToPage(messageWrapper);
-                  }
-                }
-              }
-            } else {
-              // Add other sections normally
-              await addElementToPage(child);
-            }
-          }
-        }
+      // Add remaining pages
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
+        heightLeft -= (pageHeight - 2 * margin);
       }
 
       document.body.removeChild(container);
