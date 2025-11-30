@@ -81,7 +81,7 @@ export type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 export const chatRequestSchema = z.object({
   messages: z.array(chatMessageSchema),
-  difficulty: z.enum(["easy", "medium", "hard"]).optional().default("medium"),
+  level: z.enum(["level1", "level2", "level3", "level4"]).optional().default("level2"),
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;

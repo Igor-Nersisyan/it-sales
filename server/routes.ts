@@ -386,13 +386,13 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
       }
 
-      const { messages, difficulty = "medium" } = parsed.data;
+      const { messages, level = "level2" } = parsed.data;
       
       if (messages.length > 50) {
         return res.status(400).json({ error: "Too many messages. Start a new conversation." });
       }
 
-      const systemPrompt = PROMPTS.trainerChat[difficulty as keyof typeof PROMPTS.trainerChat];
+      const systemPrompt = PROMPTS.trainerChat[level as keyof typeof PROMPTS.trainerChat];
 
       const openaiMessages = [
         { role: "system" as const, content: systemPrompt },

@@ -7,13 +7,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { 
   Send, 
   Loader2, 
@@ -21,33 +14,65 @@ import {
   User,
   Building2,
   MessageSquare,
-  AlertCircle
+  AlertCircle,
+  ChevronRight
 } from "lucide-react";
 import type { ChatMessage, ChatResponse } from "@shared/schema";
 
-const INITIAL_MESSAGE: ChatMessage = {
-  role: "assistant",
-  content: "Слушаю вас, что вы хотели? У нас уже есть сисадмин.",
-};
+type Level = "level1" | "level2" | "level3" | "level4";
 
-type Difficulty = "easy" | "medium" | "hard";
-
-const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  easy: "Легко - дружелюбный клиент",
-  medium: "Средне - скептичный клиент",
-  hard: "Сложно - очень враждебный клиент",
+const LEVELS: Record<Level, {
+  title: string;
+  role: string;
+  company: string;
+  difficulty: string;
+  tip: string;
+  color: string;
+}> = {
+  level1: {
+    title: "Руководитель отдела маркетинга",
+    role: "БрендМастер",
+    company: "Маркетинговая компания",
+    difficulty: "🟢 Легко",
+    tip: "Открытый к общению, заинтересован в инновациях. Фокусируйтесь на выгодах, не на цене. Это ваша разминка перед сложными клиентами.",
+    color: "border-green-200 dark:border-green-900",
+  },
+  level2: {
+    title: "Финансовый директор",
+    role: "СтальПром",
+    company: "Завод по производству стали",
+    difficulty: "🟡 Средний",
+    tip: "Занятой человек, уже есть сисадмин. Нужно чётко показать ROI. Возражения? Отрабатывайте их спокойно и аргументированно.",
+    color: "border-yellow-200 dark:border-yellow-900",
+  },
+  level3: {
+    title: "Директор по закупкам",
+    role: "ПроизвЛабиринт",
+    company: "Производственная компания",
+    difficulty: "🔴 Сложный",
+    tip: "Перфекционист, требует доказательства. Будет критиковать всё, не верит словам. Нужны кейсы, факты и цифры. Настойчивость без агрессии.",
+    color: "border-red-200 dark:border-red-900",
+  },
+  level4: {
+    title: "Генеральный директор",
+    role: "ТехноВласть",
+    company: "Технологическая корпорация",
+    difficulty: "💀 Эксперт",
+    tip: "Супер-занятой. Покажите его в первые 10 секунд, почему это для него. Эго—важнейший фактор. Требует уважения и реальных данных. Это вызов!",
+    color: "border-purple-200 dark:border-purple-900",
+  },
 };
 
 export default function Trainer() {
-  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  const [selectedLevel, setSelectedLevel] = useState<Level | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
-  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const chatMutation = useMutation({
     mutationFn: async (allMessages: ChatMessage[]) => {
-      const response = await apiRequest("POST", "/api/chat", { messages: allMessages, difficulty });
+      const response = await apiRequest("POST", "/api/chat", { messages: allMessages, level: selectedLevel });
       return await response.json() as ChatResponse;
     },
     onSuccess: (data) => {
@@ -73,13 +98,25 @@ export default function Trainer() {
   };
 
   const handleReset = () => {
-    setMessages([INITIAL_MESSAGE]);
+    setSelectedLevel(null);
+    setMessages([]);
     setInput("");
   };
 
-  const handleDifficultyChange = (newDifficulty: string) => {
-    setDifficulty(newDifficulty as Difficulty);
-    setMessages([INITIAL_MESSAGE]);
+  const startLevel = (level: Level) => {
+    setSelectedLevel(level);
+    setMessages([
+      {
+        role: "assistant",
+        content: LEVELS[level].title === "Руководитель отдела маркетинга" 
+          ? "Привет! Спасибо за звонок, слушаю."
+          : LEVELS[level].title === "Финансовый директор"
+          ? "Слушаю вас, что вы хотели? У нас уже есть сисадмин."
+          : LEVELS[level].title === "Директор по закупкам"
+          ? "Рано ещё. Что ты хочешь?"
+          : "Ты серьёзно? У тебя есть 10 секунд",
+      }
+    ]);
     setInput("");
   };
 
@@ -92,67 +129,96 @@ export default function Trainer() {
     }
   }, [messages]);
 
+  if (!selectedLevel) {
+    return (
+      <div className="flex flex-col h-[calc(100vh-8rem)]">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">
+            Тренажёр менеджера
+          </h1>
+          <p className="text-muted-foreground mt-2">
+            Отработайте навыки продаж на разных уровнях сложности. Каждый уровень — новый ЛПР с собственным стилем переговоров.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {(["level1", "level2", "level3", "level4"] as Level[]).map((level) => {
+            const levelData = LEVELS[level];
+            return (
+              <Card 
+                key={level} 
+                className={`cursor-pointer hover-elevate border-2 transition-all ${levelData.color}`}
+                onClick={() => startLevel(level)}
+                data-testid={`level-card-${level}`}
+              >
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <CardTitle className="text-lg">{levelData.title}</CardTitle>
+                      <CardDescription className="mt-1">
+                        ООО "{levelData.role}" — {levelData.company}
+                      </CardDescription>
+                    </div>
+                    <Badge variant="outline" className="shrink-0 ml-2">
+                      {levelData.difficulty}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    {levelData.tip}
+                  </p>
+                  <div className="flex items-center gap-2 text-primary text-sm font-medium">
+                    <span>Начать</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  const levelData = LEVELS[selectedLevel];
+
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)]">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">
-          Тренажёр менеджера
-        </h1>
-        <p className="text-muted-foreground mt-2">
-          Отработайте навыки продаж в диалоге со скептичным клиентом
-        </p>
-        <div className="mt-4 flex items-center gap-3">
-          <label htmlFor="difficulty" className="text-sm font-medium">Уровень сложности:</label>
-          <Select value={difficulty} onValueChange={handleDifficultyChange}>
-            <SelectTrigger className="w-80" data-testid="select-difficulty">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="easy">{DIFFICULTY_LABELS.easy}</SelectItem>
-              <SelectItem value="medium">{DIFFICULTY_LABELS.medium}</SelectItem>
-              <SelectItem value="hard">{DIFFICULTY_LABELS.hard}</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="flex items-center justify-between mb-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleReset}
+            data-testid="button-back-to-levels"
+          >
+            ← Выбрать другой уровень
+          </Button>
+          <Badge variant="secondary">{levelData.difficulty}</Badge>
         </div>
       </div>
 
       <Card className="flex-1 flex flex-col overflow-hidden">
         <CardHeader className="border-b shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Avatar className="h-10 w-10 bg-muted">
-                <AvatarFallback className="bg-primary/10 text-primary">
-                  <Building2 className="h-5 w-5" />
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <CardTitle className="text-base">Финансовый директор</CardTitle>
-                <CardDescription className="text-xs">
-                  ООО "СтальПром" — скептичный клиент
-                </CardDescription>
-              </div>
+          <div className="flex items-center gap-3">
+            <Avatar className="h-10 w-10 bg-muted">
+              <AvatarFallback className="bg-primary/10 text-primary">
+                <Building2 className="h-5 w-5" />
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <CardTitle className="text-base">{levelData.title}</CardTitle>
+              <CardDescription className="text-xs">
+                ООО "{levelData.role}"
+              </CardDescription>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleReset}
-              data-testid="reset-chat-button"
-            >
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Начать заново
-            </Button>
           </div>
         </CardHeader>
 
         <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
           <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
             <div className="space-y-4" data-testid="chat-messages">
-              <div className="flex justify-center">
-                <Badge variant="secondary" className="text-xs">
-                  Сценарий: Холодный звонок IT-аутсорсинга
-                </Badge>
-              </div>
-
               {messages.map((message, index) => (
                 <div
                   key={index}
@@ -260,11 +326,8 @@ export default function Trainer() {
         <div className="flex items-start gap-3">
           <MessageSquare className="h-5 w-5 text-muted-foreground mt-0.5" />
           <div className="text-sm text-muted-foreground">
-            <p className="font-medium text-foreground mb-1">Подсказка</p>
-            <p>
-              Финансовый директор — занятой и скептичный человек. Старайтесь быстро выявить его боли, 
-              предложить конкретную ценность и не давить. Цель — назначить встречу или получить согласие на КП.
-            </p>
+            <p className="font-medium text-foreground mb-1">Подсказка для этого уровня</p>
+            <p>{levelData.tip}</p>
           </div>
         </div>
       </div>
