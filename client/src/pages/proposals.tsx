@@ -373,9 +373,6 @@ ${result.conclusion}
                             data-testid="input-must-mention"
                           />
                         </FormControl>
-                        <FormDescription>
-                          Опционально. Ваши условия, преимущества, гарантии и т.д.
-                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
