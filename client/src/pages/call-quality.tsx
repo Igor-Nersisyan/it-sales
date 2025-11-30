@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +26,7 @@ export default function CallQuality() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const analysisMutation = useMutation({
     mutationFn: async (data: { content: string; type: "text" | "audio" }) => {
@@ -84,6 +85,9 @@ export default function CallQuality() {
   const clearFile = () => {
     setFileName(null);
     setContent("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const clearContent = () => {
@@ -136,6 +140,7 @@ export default function CallQuality() {
                 data-testid="file-dropzone"
               >
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept=".txt,.mp3,.wav,audio/*,text/*"
                   onChange={(e) => {
