@@ -17,7 +17,8 @@ import {
   TrendingUp,
   AlertTriangle,
   ChevronDown,
-  X
+  X,
+  Eraser
 } from "lucide-react";
 import type { CallAnalysisResult } from "@shared/schema";
 
@@ -184,45 +185,44 @@ export default function CallQuality() {
                 </div>
               )}
 
-              <div className="relative">
-                <Textarea
-                  placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  className="min-h-48 resize-none pr-10"
-                  data-testid="dialog-input"
-                />
-                {content && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={clearContent}
-                    className="absolute right-2 top-2 h-7 w-7"
-                    data-testid="clear-content-button"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
+              <Textarea
+                placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                className="min-h-48 resize-none"
+                data-testid="dialog-input"
+              />
 
-              <Button
-                onClick={handleAnalyze}
-                disabled={!content.trim() || analysisMutation.isPending}
-                className="w-full h-12"
-                data-testid="analyze-button"
-                title={!content.trim() ? "Загрузите файл или вставьте текст диалога" : ""}
-              >
-                {analysisMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Анализируем...
-                  </>
-                ) : (
-                  <>
-                    {fileName && content ? "Анализировать загруженный файл" : "Проанализировать звонок"}
-                  </>
-                )}
-              </Button>
+              <div className="flex gap-3">
+                <Button
+                  onClick={handleAnalyze}
+                  disabled={!content.trim() || analysisMutation.isPending}
+                  className="flex-1 h-12"
+                  data-testid="analyze-button"
+                  title={!content.trim() ? "Загрузите файл или вставьте текст диалога" : ""}
+                >
+                  {analysisMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Анализируем...
+                    </>
+                  ) : (
+                    <>
+                      {fileName && content ? "Анализировать загруженный файл" : "Проанализировать звонок"}
+                    </>
+                  )}
+                </Button>
+                <Button
+                  onClick={clearContent}
+                  variant="outline"
+                  size="icon"
+                  className="h-12 w-12 shrink-0"
+                  data-testid="clear-content-button"
+                  title="Очистить текст"
+                >
+                  <Eraser className="h-4 w-4" />
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
