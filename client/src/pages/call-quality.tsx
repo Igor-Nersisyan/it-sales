@@ -240,18 +240,60 @@ export default function CallQuality() {
   const exportToPdf = useCallback(async () => {
     if (!result || !content) return;
 
+    // Colored speaker format for PDF
+    const speakerColorsPdf = [
+      { bg: "#dbeafe", text: "#1e3a8a", border: "#3b82f6" }, // blue
+      { bg: "#e9d5ff", text: "#581c87", border: "#a855f7" }, // purple
+      { bg: "#dcfce7", text: "#15803d", border: "#22c55e" }, // green
+      { bg: "#fed7aa", text: "#92400e", border: "#f97316" }, // orange
+      { bg: "#fbcfe8", text: "#831843", border: "#ec4899" }, // pink
+      { bg: "#cffafe", text: "#164e63", border: "#06b6d4" }, // cyan
+    ];
+
+    const formatTranscriptWithColors = (transcript: string): string => {
+      const lines = transcript.split("\n");
+      const speakerColors: Record<string, typeof speakerColorsPdf[0]> = {};
+      let speakerColorIndex = 0;
+      
+      return lines.map((line, index) => {
+        if (!line.trim()) {
+          return `<div style="height: 16px; page-break-inside: avoid;"></div>`;
+        }
+
+        const match = line.match(/^([^:]+):\s*(.*)$/);
+        if (match) {
+          const [, speaker, text] = match;
+          
+          if (!speakerColors[speaker]) {
+            speakerColors[speaker] = speakerColorsPdf[speakerColorIndex % speakerColorsPdf.length];
+            speakerColorIndex++;
+          }
+
+          const colors = speakerColors[speaker];
+          const escapedText = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          
+          return `
+            <div style="margin-bottom: 12px; padding: 10px; background-color: ${colors.bg}; border-left: 4px solid ${colors.border}; border-radius: 4px; page-break-inside: avoid;">
+              <div style="color: ${colors.text}; font-weight: bold; margin-bottom: 4px; font-size: 14px;">${speaker}</div>
+              <div style="color: ${colors.text}; font-size: 13px; line-height: 1.4;">${escapedText}</div>
+            </div>
+          `;
+        } else {
+          const escapedLine = line.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          return `<div style="margin-bottom: 8px; line-height: 1.5; font-size: 13px; page-break-inside: avoid;">${escapedLine}</div>`;
+        }
+      }).join("");
+    };
+
+    const transcriptLines = formatTranscriptWithColors(content);
+
     const container = document.createElement("div");
     container.style.cssText = "position: fixed; top: -10000px; left: 0; width: 900px; padding: 40px; background: white; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #000;";
-    
-    const transcriptLines = content.split("\n").map(line => {
-      if (!line.trim()) return "";
-      return `<div style="margin-bottom: 8px; line-height: 1.5;">${line.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`;
-    }).join("");
 
     const checklistHtml = checklistItems.map(item => {
       const itemData = result.checklist[item.key];
       return `
-        <div style="margin-bottom: 12px; padding: 8px; border-left: 3px solid ${itemData.passed ? "#22c55e" : "#ef4444"};">
+        <div style="margin-bottom: 12px; padding: 8px; border-left: 3px solid ${itemData.passed ? "#22c55e" : "#ef4444"}; page-break-inside: avoid;">
           <div style="font-weight: bold; margin-bottom: 4px;">${item.label}</div>
           <div style="color: #666; font-size: 14px;">Статус: ${itemData.passed ? "✓ Пройдено" : "✗ Не пройдено"}</div>
           ${itemData.comment ? `<div style="color: #666; font-size: 14px; margin-top: 4px;">${itemData.comment}</div>` : ""}
@@ -259,41 +301,49 @@ export default function CallQuality() {
       `;
     }).join("");
 
-    const strengthsHtml = result.strengths.map(s => `<li style="margin-bottom: 8px; margin-left: 20px;">${s}</li>`).join("");
-    const improvementsHtml = result.improvements.map(i => `<li style="margin-bottom: 8px; margin-left: 20px;">${i}</li>`).join("");
+    const strengthsHtml = result.strengths.map(s => `<li style="margin-bottom: 8px; margin-left: 20px; page-break-inside: avoid;">${s}</li>`).join("");
+    const improvementsHtml = result.improvements.map(i => `<li style="margin-bottom: 8px; margin-left: 20px; page-break-inside: avoid;">${i}</li>`).join("");
 
     container.innerHTML = `
       <div style="font-size: 16px; line-height: 1.6;">
-        <h1 style="font-size: 28px; font-weight: bold; margin-bottom: 24px; border-bottom: 2px solid #000; padding-bottom: 12px;">Анализ качества звонка</h1>
-        
-        <div style="margin-bottom: 24px; padding: 16px; background: #f5f5f5; border-radius: 8px;">
-          <div style="font-size: 20px; font-weight: bold; margin-bottom: 8px;">Оценка: ${result.score} из 10 баллов</div>
-          <div style="color: #666;">${result.feedback}</div>
+        <div style="page-break-inside: avoid;">
+          <h1 style="font-size: 28px; font-weight: bold; margin-bottom: 24px; border-bottom: 2px solid #000; padding-bottom: 12px;">Анализ качества звонка</h1>
+          
+          <div style="margin-bottom: 24px; padding: 16px; background: #f5f5f5; border-radius: 8px;">
+            <div style="font-size: 20px; font-weight: bold; margin-bottom: 8px;">Оценка: ${result.score} из 10 баллов</div>
+            <div style="color: #666;">${result.feedback}</div>
+          </div>
         </div>
 
-        <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">Чек-лист критериев</h2>
+        <div style="page-break-inside: avoid; margin-bottom: 32px;">
+          <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">Чек-лист критериев</h2>
+          <div>
+            ${checklistHtml}
+          </div>
+        </div>
+
+        <div style="page-break-inside: avoid; margin-bottom: 32px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+              <h3 style="font-size: 16px; font-weight: bold; color: #22c55e; margin-bottom: 12px;">Сильные стороны</h3>
+              <ul style="list-style: none; padding: 0; margin: 0;">
+                ${strengthsHtml}
+              </ul>
+            </div>
+            <div>
+              <h3 style="font-size: 16px; font-weight: bold; color: #ef4444; margin-bottom: 12px;">Рекомендации по улучшению</h3>
+              <ul style="list-style: none; padding: 0; margin: 0;">
+                ${improvementsHtml}
+              </ul>
+            </div>
+          </div>
+        </div>
+
         <div style="margin-bottom: 24px;">
-          ${checklistHtml}
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
-          <div>
-            <h3 style="font-size: 16px; font-weight: bold; color: #22c55e; margin-bottom: 12px;">Сильные стороны</h3>
-            <ul style="list-style: none; padding: 0; margin: 0;">
-              ${strengthsHtml}
-            </ul>
+          <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 8px; page-break-after: avoid;">Расшифровка диалога</h2>
+          <div style="background: #f9f9f9; padding: 16px; border-radius: 8px;">
+            ${transcriptLines}
           </div>
-          <div>
-            <h3 style="font-size: 16px; font-weight: bold; color: #ef4444; margin-bottom: 12px;">Рекомендации по улучшению</h3>
-            <ul style="list-style: none; padding: 0; margin: 0;">
-              ${improvementsHtml}
-            </ul>
-          </div>
-        </div>
-
-        <h2 style="font-size: 18px; font-weight: bold; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 8px;">Расшифровка диалога</h2>
-        <div style="background: #f9f9f9; padding: 16px; border-radius: 8px; font-size: 14px;">
-          ${transcriptLines}
         </div>
       </div>
     `;
