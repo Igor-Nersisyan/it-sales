@@ -18,7 +18,9 @@ import {
   AlertTriangle,
   ChevronDown,
   X,
-  Eraser
+  Eraser,
+  Maximize2,
+  Minimize2
 } from "lucide-react";
 import type { CallAnalysisResult } from "@shared/schema";
 
@@ -28,6 +30,7 @@ export default function CallQuality() {
   const [isDragOver, setIsDragOver] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const analysisMutation = useMutation({
@@ -141,6 +144,65 @@ export default function CallQuality() {
     { key: "closingAttempt", label: "Попытка закрытия сделки" },
   ] as const;
 
+  if (isFullscreen) {
+    return (
+      <div className="fixed inset-0 z-50 bg-background flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b">
+          <h2 className="text-xl font-semibold">Текст диалога</h2>
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={() => setIsFullscreen(false)}
+            data-testid="fullscreen-exit-button"
+          >
+            <Minimize2 className="h-4 w-4" />
+          </Button>
+        </div>
+        <Textarea
+          placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          className="flex-1 resize-none rounded-none border-0 focus-visible:ring-0"
+          data-testid="dialog-input-fullscreen"
+        />
+        <div className="flex gap-3 p-4 border-t">
+          <Button
+            onClick={handleAnalyze}
+            disabled={!content.trim() || analysisMutation.isPending || isTranscribing}
+            className="flex-1 h-12"
+            data-testid="analyze-button-fullscreen"
+          >
+            {analysisMutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Анализируем...
+              </>
+            ) : isTranscribing ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Транскрибируем...
+              </>
+            ) : (
+              <>
+                {fileName && content ? "Анализировать загруженный файл" : "Проанализировать звонок"}
+              </>
+            )}
+          </Button>
+          <Button
+            onClick={clearContent}
+            variant="outline"
+            size="icon"
+            className="h-12 w-12 shrink-0"
+            data-testid="clear-content-button-fullscreen"
+            disabled={isTranscribing}
+          >
+            <Eraser className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8 h-[calc(100vh-8rem)]">
       <div className="px-6">
@@ -217,13 +279,27 @@ export default function CallQuality() {
                 </div>
               )}
 
-              <Textarea
-                placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="min-h-48 resize-none"
-                data-testid="dialog-input"
-              />
+              <div className="relative">
+                <Textarea
+                  placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  className="min-h-48 resize-none pr-10"
+                  data-testid="dialog-input"
+                />
+                {content && (
+                  <Button
+                    onClick={() => setIsFullscreen(true)}
+                    size="icon"
+                    variant="ghost"
+                    className="absolute right-2 top-2 h-7 w-7"
+                    data-testid="fullscreen-button"
+                    title="Развернуть на весь экран"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
 
               <div className="flex gap-3">
                 <Button
