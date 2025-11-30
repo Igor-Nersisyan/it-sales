@@ -1,16 +1,246 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import OpenAI from "openai";
+import { PROMPTS } from "./prompts";
+import { 
+  callAnalysisRequestSchema, 
+  proposalRequestSchema, 
+  scriptRequestSchema,
+  chatRequestSchema,
+  type CallAnalysisResult,
+  type ProposalResult,
+  type ScriptResult
+} from "@shared/schema";
+
+// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+function parseJsonSafe<T>(content: string | null, defaultValue: T): T {
+  if (!content) return defaultValue;
+  try {
+    return JSON.parse(content) as T;
+  } catch {
+    return defaultValue;
+  }
+}
+
+const defaultCallAnalysis: CallAnalysisResult = {
+  checklist: {
+    greeting: false,
+    needsIdentification: false,
+    serverNeeds: false,
+    objectionHandling: false,
+    closingAttempt: false,
+  },
+  score: 5,
+  feedback: "Не удалось полностью проанализировать диалог. Попробуйте ещё раз.",
+  strengths: ["Диалог был загружен для анализа"],
+  improvements: ["Предоставьте более подробный диалог для точного анализа"],
+};
+
+const defaultProposal: ProposalResult = {
+  title: "Коммерческое предложение",
+  introduction: "Благодарим за интерес к нашим услугам.",
+  problemAnalysis: "Мы понимаем ваши потребности в IT-обслуживании.",
+  solution: "Предлагаем комплексное IT-обслуживание.",
+  pricing: "Стоимость рассчитывается индивидуально.",
+  benefits: ["Профессиональная поддержка", "Экономия времени", "Надёжность"],
+  conclusion: "Свяжитесь с нами для обсуждения деталей.",
+};
+
+const defaultScript: ScriptResult = {
+  scenarioTitle: "Скрипт продаж",
+  objective: "Установить контакт с клиентом",
+  steps: [
+    { step: 1, title: "Приветствие", script: "Добрый день!", tips: "Будьте вежливы" },
+  ],
+};
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  // Call Analysis endpoint
+  app.post("/api/analyze-call", async (req, res) => {
+    try {
+      const parsed = callAnalysisRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
+      }
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      const { content } = parsed.data;
+      
+      if (content.length > 50000) {
+        return res.status(400).json({ error: "Content too long. Maximum 50,000 characters." });
+      }
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          { role: "system", content: PROMPTS.callAnalysis.system },
+          { role: "user", content: PROMPTS.callAnalysis.user(content) },
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 2000,
+      });
+
+      const rawResult = parseJsonSafe(response.choices[0]?.message?.content, {});
+      
+      const result: CallAnalysisResult = {
+        checklist: {
+          greeting: Boolean(rawResult.checklist?.greeting),
+          needsIdentification: Boolean(rawResult.checklist?.needsIdentification),
+          serverNeeds: Boolean(rawResult.checklist?.serverNeeds),
+          objectionHandling: Boolean(rawResult.checklist?.objectionHandling),
+          closingAttempt: Boolean(rawResult.checklist?.closingAttempt),
+        },
+        score: Math.max(1, Math.min(10, Number(rawResult.score) || 5)),
+        feedback: String(rawResult.feedback || defaultCallAnalysis.feedback),
+        strengths: Array.isArray(rawResult.strengths) ? rawResult.strengths.map(String) : defaultCallAnalysis.strengths,
+        improvements: Array.isArray(rawResult.improvements) ? rawResult.improvements.map(String) : defaultCallAnalysis.improvements,
+      };
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Call analysis error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to analyze call", 
+        message: "Произошла ошибка при анализе. Попробуйте ещё раз." 
+      });
+    }
+  });
+
+  // Proposal Generation endpoint
+  app.post("/api/generate-proposal", async (req, res) => {
+    try {
+      const parsed = proposalRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
+      }
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          { role: "system", content: PROMPTS.proposalGeneration.system },
+          { role: "user", content: PROMPTS.proposalGeneration.user(parsed.data) },
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 3000,
+      });
+
+      const rawResult = parseJsonSafe(response.choices[0]?.message?.content, {});
+      
+      const result: ProposalResult = {
+        title: String(rawResult.title || `Коммерческое предложение для ${parsed.data.companyName}`),
+        introduction: String(rawResult.introduction || defaultProposal.introduction),
+        problemAnalysis: String(rawResult.problemAnalysis || defaultProposal.problemAnalysis),
+        solution: String(rawResult.solution || defaultProposal.solution),
+        pricing: String(rawResult.pricing || defaultProposal.pricing),
+        benefits: Array.isArray(rawResult.benefits) ? rawResult.benefits.map(String) : defaultProposal.benefits,
+        conclusion: String(rawResult.conclusion || defaultProposal.conclusion),
+      };
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Proposal generation error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to generate proposal",
+        message: "Произошла ошибка при генерации КП. Попробуйте ещё раз."
+      });
+    }
+  });
+
+  // Sales Script Generation endpoint
+  app.post("/api/generate-script", async (req, res) => {
+    try {
+      const parsed = scriptRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
+      }
+
+      const { scenarioType } = parsed.data;
+      const scenarioPrompt = PROMPTS.scriptGeneration.scenarios[scenarioType];
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          { role: "system", content: PROMPTS.scriptGeneration.system },
+          { role: "user", content: scenarioPrompt },
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 3000,
+      });
+
+      const rawResult = parseJsonSafe(response.choices[0]?.message?.content, {});
+      
+      const scenarioTitles = {
+        cold_call: "Холодный звонок",
+        inbound_lead: "Входящая заявка",
+        lost_client: "Возврат потерянного клиента",
+      };
+      
+      const result: ScriptResult = {
+        scenarioTitle: String(rawResult.scenarioTitle || scenarioTitles[scenarioType]),
+        objective: String(rawResult.objective || "Назначить встречу или отправить КП"),
+        steps: Array.isArray(rawResult.steps) 
+          ? rawResult.steps.map((s: any, i: number) => ({
+              step: Number(s.step) || i + 1,
+              title: String(s.title || `Шаг ${i + 1}`),
+              script: String(s.script || ""),
+              tips: String(s.tips || ""),
+            }))
+          : defaultScript.steps,
+      };
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Script generation error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to generate script",
+        message: "Произошла ошибка при генерации скрипта. Попробуйте ещё раз."
+      });
+    }
+  });
+
+  // Chat/Trainer endpoint
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const parsed = chatRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
+      }
+
+      const { messages } = parsed.data;
+      
+      if (messages.length > 50) {
+        return res.status(400).json({ error: "Too many messages. Start a new conversation." });
+      }
+
+      const openaiMessages = [
+        { role: "system" as const, content: PROMPTS.trainerChat.system },
+        ...messages.map((m) => ({
+          role: m.role as "user" | "assistant",
+          content: m.content,
+        })),
+      ];
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: openaiMessages,
+        max_completion_tokens: 500,
+      });
+
+      const message = response.choices[0]?.message?.content || "Извините, я не расслышал. Повторите, пожалуйста.";
+      res.json({ message });
+    } catch (error: any) {
+      console.error("Chat error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to process chat",
+        message: "Произошла ошибка. Попробуйте ещё раз."
+      });
+    }
+  });
 
   return httpServer;
 }

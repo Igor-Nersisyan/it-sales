@@ -1,0 +1,370 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { 
+  FileText, 
+  Loader2, 
+  Building2, 
+  Monitor, 
+  Server, 
+  AlertCircle,
+  CheckCircle2,
+  Copy,
+  Check,
+  Sparkles
+} from "lucide-react";
+import { proposalRequestSchema, type ProposalRequest, type ProposalResult } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Proposals() {
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+
+  const form = useForm<ProposalRequest>({
+    resolver: zodResolver(proposalRequestSchema),
+    defaultValues: {
+      companyName: "",
+      computerCount: 10,
+      serverCount: 1,
+      painPoints: "",
+    },
+  });
+
+  const proposalMutation = useMutation({
+    mutationFn: async (data: ProposalRequest) => {
+      const response = await apiRequest("POST", "/api/generate-proposal", data);
+      return await response.json() as ProposalResult;
+    },
+  });
+
+  const onSubmit = (data: ProposalRequest) => {
+    proposalMutation.mutate(data);
+  };
+
+  const result = proposalMutation.data;
+
+  const copyToClipboard = () => {
+    if (!result) return;
+    
+    const text = `
+${result.title}
+
+${result.introduction}
+
+АНАЛИЗ СИТУАЦИИ
+${result.problemAnalysis}
+
+НАШЕ РЕШЕНИЕ
+${result.solution}
+
+СТОИМОСТЬ
+${result.pricing}
+
+ВАШИ ВЫГОДЫ:
+${result.benefits.map((b, i) => `${i + 1}. ${b}`).join("\n")}
+
+${result.conclusion}
+    `.trim();
+
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    toast({
+      title: "Скопировано",
+      description: "КП скопировано в буфер обмена",
+    });
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="flex flex-col gap-8 max-w-5xl mx-auto">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">
+          Создание КП для IT-услуг
+        </h1>
+        <p className="text-muted-foreground mt-2">
+          Сгенерируйте персонализированное коммерческое предложение за секунды
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Данные клиента</CardTitle>
+              <CardDescription>
+                Заполните информацию о потенциальном клиенте
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="companyName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Building2 className="h-4 w-4" />
+                          Название компании
+                        </FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder='ООО "Ромашка"' 
+                            {...field} 
+                            data-testid="input-company-name"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField
+                      control={form.control}
+                      name="computerCount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center gap-2">
+                            <Monitor className="h-4 w-4" />
+                            Компьютеры
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min={1}
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                              data-testid="input-computer-count"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="serverCount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center gap-2">
+                            <Server className="h-4 w-4" />
+                            Серверы
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min={0}
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              data-testid="input-server-count"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="painPoints"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <AlertCircle className="h-4 w-4" />
+                          Основные боли клиента
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Опишите текущие проблемы клиента с IT...&#10;&#10;Например: частые сбои 1С, медленный интернет, нет бэкапов данных"
+                            className="min-h-32 resize-none"
+                            {...field}
+                            data-testid="input-pain-points"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Чем подробнее, тем лучше будет КП
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <Button
+                    type="submit"
+                    disabled={proposalMutation.isPending}
+                    className="w-full h-12"
+                    data-testid="generate-proposal-button"
+                  >
+                    {proposalMutation.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Генерируем КП...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Сгенерировать КП
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-3">
+          {proposalMutation.isPending && (
+            <Card>
+              <CardContent className="p-12">
+                <div className="flex flex-col items-center gap-4">
+                  <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                  <div className="text-center">
+                    <p className="font-medium">Генерируем коммерческое предложение</p>
+                    <p className="text-sm text-muted-foreground">Это займёт несколько секунд...</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {proposalMutation.isError && (
+            <Card className="border-destructive">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 text-destructive">
+                  <AlertCircle className="h-5 w-5" />
+                  <p>Ошибка при генерации. Попробуйте ещё раз.</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {result && (
+            <Card>
+              <CardHeader className="flex flex-row items-start justify-between gap-4">
+                <div>
+                  <CardTitle className="text-xl" data-testid="proposal-title">
+                    {result.title}
+                  </CardTitle>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={copyToClipboard}
+                  data-testid="copy-proposal-button"
+                >
+                  {copied ? (
+                    <><Check className="h-4 w-4 mr-2" /> Скопировано</>
+                  ) : (
+                    <><Copy className="h-4 w-4 mr-2" /> Копировать</>
+                  )}
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-[600px] pr-4">
+                  <div className="space-y-6" data-testid="proposal-content">
+                    <div>
+                      <p className="text-muted-foreground leading-relaxed">
+                        {result.introduction}
+                      </p>
+                    </div>
+
+                    <Separator />
+
+                    <div>
+                      <h3 className="font-semibold text-lg mb-3">Анализ ситуации</h3>
+                      <p className="text-muted-foreground leading-relaxed">
+                        {result.problemAnalysis}
+                      </p>
+                    </div>
+
+                    <Separator />
+
+                    <div>
+                      <h3 className="font-semibold text-lg mb-3">Наше решение</h3>
+                      <p className="text-muted-foreground leading-relaxed">
+                        {result.solution}
+                      </p>
+                    </div>
+
+                    <Separator />
+
+                    <div>
+                      <h3 className="font-semibold text-lg mb-3">Стоимость</h3>
+                      <p className="text-muted-foreground leading-relaxed">
+                        {result.pricing}
+                      </p>
+                    </div>
+
+                    <Separator />
+
+                    <div>
+                      <h3 className="font-semibold text-lg mb-4">Ваши выгоды</h3>
+                      <div className="space-y-3">
+                        {result.benefits.map((benefit, index) => (
+                          <div key={index} className="flex items-start gap-3">
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-medium">
+                              {index + 1}
+                            </div>
+                            <p className="text-muted-foreground">{benefit}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="p-4 rounded-lg bg-muted/50">
+                      <p className="text-muted-foreground leading-relaxed">
+                        {result.conclusion}
+                      </p>
+                    </div>
+                  </div>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          )}
+
+          {!result && !proposalMutation.isPending && !proposalMutation.isError && (
+            <Card className="border-dashed h-full min-h-[400px]">
+              <CardContent className="h-full flex items-center justify-center p-12">
+                <div className="flex flex-col items-center gap-3 text-center">
+                  <div className="p-4 rounded-full bg-muted">
+                    <FileText className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-lg">Коммерческое предложение</p>
+                    <p className="text-sm text-muted-foreground max-w-sm">
+                      Заполните данные о клиенте слева и нажмите кнопку для генерации персонализированного КП
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
