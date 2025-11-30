@@ -16,7 +16,8 @@ import {
   Lightbulb,
   TrendingUp,
   AlertTriangle,
-  ChevronDown
+  ChevronDown,
+  X
 } from "lucide-react";
 import type { CallAnalysisResult } from "@shared/schema";
 
@@ -78,6 +79,16 @@ export default function CallQuality() {
       newSet.add(key);
     }
     setExpandedItems(newSet);
+  };
+
+  const clearFile = () => {
+    setFileName(null);
+    setContent("");
+  };
+
+  const clearContent = () => {
+    setContent("");
+    setFileName(null);
   };
 
   const result = analysisMutation.data;
@@ -148,19 +159,43 @@ export default function CallQuality() {
               </div>
 
               {fileName && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-muted">
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium truncate">{fileName}</span>
+                <div className="flex items-center justify-between gap-2 p-3 rounded-lg bg-muted">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <span className="text-sm font-medium truncate">{fileName}</span>
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={clearFile}
+                    className="h-7 w-7 shrink-0"
+                    data-testid="clear-file-button"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
               )}
 
-              <Textarea
-                placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="min-h-48 resize-none"
-                data-testid="dialog-input"
-              />
+              <div className="relative">
+                <Textarea
+                  placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  className="min-h-48 resize-none pr-10"
+                  data-testid="dialog-input"
+                />
+                {content && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={clearContent}
+                    className="absolute right-2 top-2 h-7 w-7"
+                    data-testid="clear-content-button"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
 
               <Button
                 onClick={handleAnalyze}
