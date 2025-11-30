@@ -83,7 +83,7 @@ export function AppSidebar() {
                         <item.icon className="h-5 w-5" />
                         <div className="flex flex-col items-start">
                           <span className="font-medium">{item.title}</span>
-                          <span className="text-xs text-[#ffffff]">{item.description}</span>
+                          <span className="text-xs text-muted-foreground">{item.description}</span>
                         </div>
                       </Link>
                     </SidebarMenuButton>
