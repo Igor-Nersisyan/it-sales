@@ -93,6 +93,9 @@ export default function CallQuality() {
   const clearContent = () => {
     setContent("");
     setFileName(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const result = analysisMutation.data;
