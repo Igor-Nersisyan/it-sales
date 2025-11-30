@@ -148,16 +148,9 @@ export default function CallQuality() {
               </div>
 
               {fileName && (
-                <div className="flex flex-col gap-2 p-3 rounded-lg bg-muted">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium truncate">{fileName}</span>
-                  </div>
-                  {content && (
-                    <div className="text-xs text-muted-foreground bg-background/50 p-2 rounded max-h-20 overflow-y-auto">
-                      <p className="line-clamp-3">{content.substring(0, 200)}{content.length > 200 ? '...' : ''}</p>
-                    </div>
-                  )}
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-muted">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium truncate">{fileName}</span>
                 </div>
               )}
 
