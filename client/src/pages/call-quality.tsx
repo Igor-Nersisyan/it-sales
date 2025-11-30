@@ -40,6 +40,23 @@ export default function CallQuality() {
     },
   });
 
+  const identifySpeakersMutation = useMutation({
+    mutationFn: async (transcript: string) => {
+      const response = await fetch("/api/identify-speakers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript }),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to identify speakers");
+      }
+      
+      return await response.json() as { transcript: string; speakers: Record<string, string> };
+    },
+  });
+
   const transcribeMutation = useMutation({
     mutationFn: async (file: File) => {
       const formData = new FormData();
@@ -74,8 +91,18 @@ export default function CallQuality() {
       
       transcribeMutation.mutate(file, {
         onSuccess: (data) => {
-          setContent(data.transcription);
-          setIsTranscribing(false);
+          // After transcription, identify speakers
+          identifySpeakersMutation.mutate(data.transcription, {
+            onSuccess: (identifiedData) => {
+              setContent(identifiedData.transcript);
+              setIsTranscribing(false);
+            },
+            onError: () => {
+              // If speaker identification fails, still use the original transcript
+              setContent(data.transcription);
+              setIsTranscribing(false);
+            },
+          });
         },
         onError: () => {
           setContent(`Ошибка при транскрибации файла ${file.name}. Попробуйте ещё раз.`);
@@ -279,27 +306,13 @@ export default function CallQuality() {
                 </div>
               )}
 
-              <div className="relative">
-                <Textarea
-                  placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  className="min-h-48 resize-none pr-10"
-                  data-testid="dialog-input"
-                />
-                {content && (
-                  <Button
-                    onClick={() => setIsFullscreen(true)}
-                    size="icon"
-                    variant="ghost"
-                    className="absolute right-2 top-2 h-7 w-7"
-                    data-testid="fullscreen-button"
-                    title="Развернуть на весь экран"
-                  >
-                    <Maximize2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
+              <Textarea
+                placeholder="Или вставьте текст диалога здесь...&#10;&#10;Пример:&#10;Менеджер: Добрый день! Меня зовут Алексей, компания IT-Pro...&#10;Клиент: Здравствуйте, слушаю вас..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                className="min-h-48 resize-none"
+                data-testid="dialog-input"
+              />
 
               <div className="flex gap-3">
                 <Button
@@ -325,6 +338,18 @@ export default function CallQuality() {
                     </>
                   )}
                 </Button>
+                {content && (
+                  <Button
+                    onClick={() => setIsFullscreen(true)}
+                    size="icon"
+                    variant="outline"
+                    className="h-12 w-12 shrink-0"
+                    data-testid="fullscreen-button"
+                    title="Развернуть на весь экран"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </Button>
+                )}
                 <Button
                   onClick={clearContent}
                   variant="outline"

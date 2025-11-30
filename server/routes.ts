@@ -259,6 +259,45 @@ export async function registerRoutes(
     }
   });
 
+  // Speaker Identification endpoint
+  app.post("/api/identify-speakers", async (req, res) => {
+    try {
+      const { transcript } = req.body;
+      if (!transcript || typeof transcript !== "string") {
+        return res.status(400).json({ error: "Transcript is required" });
+      }
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          { role: "system", content: PROMPTS.speakerIdentification.system },
+          { role: "user", content: PROMPTS.speakerIdentification.user(transcript) },
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 1000,
+      });
+
+      const rawResult = parseJsonSafe(response.choices[0]?.message?.content, { speakers: {} });
+      
+      // Replace speakers in transcript
+      let identifiedTranscript = transcript;
+      if (rawResult.speakers && typeof rawResult.speakers === "object") {
+        for (const [letter, description] of Object.entries(rawResult.speakers)) {
+          const regex = new RegExp(`Спикер ${letter}:`, "g");
+          identifiedTranscript = identifiedTranscript.replace(regex, `${description}:`);
+        }
+      }
+
+      res.json({ transcript: identifiedTranscript, speakers: rawResult.speakers });
+    } catch (error: any) {
+      console.error("Speaker identification error:", error?.message || error);
+      res.status(500).json({
+        error: "Failed to identify speakers",
+        message: "Не удалось идентифицировать спикеров. Попробуйте ещё раз."
+      });
+    }
+  });
+
   // Chat/Trainer endpoint
   app.post("/api/chat", async (req, res) => {
     try {
