@@ -394,7 +394,7 @@ export default function CallQuality() {
                     </>
                   ) : (
                     <>
-                      {fileName && content ? "Анализировать загруженный файл" : "Проанализировать звонок"}
+                      {fileName && content ? "Анализировать файл" : "Проанализировать звонок"}
                     </>
                   )}
                 </Button>
