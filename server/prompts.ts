@@ -58,11 +58,11 @@ export const PROMPTS = {
   "benefits": ["выгода 1", "выгода 2", "выгода 3"],
   "conclusion": "заключение с призывом к действию"
 }`,
-    user: (data: { companyName: string; computerCount: number; serverCount: number; painPoints: string }) =>
+    user: (data: { companyName: string; computerCount: number | string; serverCount: number | string; painPoints: string }) =>
       `Создай коммерческое предложение для:
 Компания: ${data.companyName}
-Количество компьютеров: ${data.computerCount}
-Количество серверов: ${data.serverCount}
+Количество компьютеров: ${typeof data.computerCount === "string" ? data.computerCount : data.computerCount}
+Количество серверов: ${typeof data.serverCount === "string" ? data.serverCount : data.serverCount}
 Основные боли клиента: ${data.painPoints}`,
   },
 

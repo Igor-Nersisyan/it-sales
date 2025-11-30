@@ -30,8 +30,8 @@ export interface CallAnalysisResult {
 // Proposal Generator Types
 export const proposalRequestSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
-  computerCount: z.number().min(1, "At least 1 computer required"),
-  serverCount: z.number().min(0, "Server count must be 0 or more"),
+  computerCount: z.union([z.number().min(1, "At least 1 computer required"), z.literal("unknown")]),
+  serverCount: z.union([z.number().min(0, "Server count must be 0 or more"), z.literal("unknown")]),
   painPoints: z.string().min(10, "Please describe the pain points"),
 });
 

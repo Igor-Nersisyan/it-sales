@@ -37,6 +37,8 @@ import { useToast } from "@/hooks/use-toast";
 export default function Proposals() {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
+  const [computerUnknown, setComputerUnknown] = useState(false);
+  const [serverUnknown, setServerUnknown] = useState(false);
 
   const form = useForm<ProposalRequest>({
     resolver: zodResolver(proposalRequestSchema),
@@ -148,13 +150,34 @@ ${result.conclusion}
                             Компьютеры
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              min={1}
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
-                              data-testid="input-computer-count"
-                            />
+                            <div className="flex gap-2">
+                              {computerUnknown ? (
+                                <div className="flex-1 flex items-center px-3 bg-muted rounded-md text-sm">
+                                  Неизвестно
+                                </div>
+                              ) : (
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  {...field}
+                                  value={typeof field.value === "number" ? field.value : ""}
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                                  data-testid="input-computer-count"
+                                />
+                              )}
+                              <Button
+                                type="button"
+                                variant={computerUnknown ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => {
+                                  setComputerUnknown(!computerUnknown);
+                                  field.onChange(computerUnknown ? 10 : "unknown");
+                                }}
+                                data-testid="toggle-computer-unknown"
+                              >
+                                ?
+                              </Button>
+                            </div>
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -171,13 +194,34 @@ ${result.conclusion}
                             Серверы
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              min={0}
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                              data-testid="input-server-count"
-                            />
+                            <div className="flex gap-2">
+                              {serverUnknown ? (
+                                <div className="flex-1 flex items-center px-3 bg-muted rounded-md text-sm">
+                                  Неизвестно
+                                </div>
+                              ) : (
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  {...field}
+                                  value={typeof field.value === "number" ? field.value : ""}
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                                  data-testid="input-server-count"
+                                />
+                              )}
+                              <Button
+                                type="button"
+                                variant={serverUnknown ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => {
+                                  setServerUnknown(!serverUnknown);
+                                  field.onChange(serverUnknown ? 1 : "unknown");
+                                }}
+                                data-testid="toggle-server-unknown"
+                              >
+                                ?
+                              </Button>
+                            </div>
                           </FormControl>
                           <FormMessage />
                         </FormItem>
