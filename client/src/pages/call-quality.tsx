@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +23,66 @@ import {
   Minimize2
 } from "lucide-react";
 import type { CallAnalysisResult } from "@shared/schema";
+
+// Speaker colors for visual distinction
+const SPEAKER_COLORS = [
+  { name: "bg-blue-100 dark:bg-blue-950", text: "text-blue-900 dark:text-blue-100", border: "border-blue-300 dark:border-blue-700" },
+  { name: "bg-purple-100 dark:bg-purple-950", text: "text-purple-900 dark:text-purple-100", border: "border-purple-300 dark:border-purple-700" },
+  { name: "bg-green-100 dark:bg-green-950", text: "text-green-900 dark:text-green-100", border: "border-green-300 dark:border-green-700" },
+  { name: "bg-orange-100 dark:bg-orange-950", text: "text-orange-900 dark:text-orange-100", border: "border-orange-300 dark:border-orange-700" },
+  { name: "bg-pink-100 dark:bg-pink-950", text: "text-pink-900 dark:text-pink-100", border: "border-pink-300 dark:border-pink-700" },
+  { name: "bg-cyan-100 dark:bg-cyan-950", text: "text-cyan-900 dark:text-cyan-100", border: "border-cyan-300 dark:border-cyan-700" },
+];
+
+function TranscriptDisplay({ transcript }: { transcript: string }) {
+  const formattedTranscript = useMemo(() => {
+    const lines = transcript.split("\n");
+    const elements: JSX.Element[] = [];
+    let speakerColorIndex = 0;
+    const speakerColors: Record<string, typeof SPEAKER_COLORS[0]> = {};
+
+    for (const line of lines) {
+      if (!line.trim()) {
+        elements.push(<div key={elements.length} className="h-2" />);
+        continue;
+      }
+
+      // Match speaker: text pattern
+      const match = line.match(/^([^:]+):\s*(.*)$/);
+      if (match) {
+        const [, speaker, text] = match;
+        
+        // Assign color to speaker if not seen before
+        if (!speakerColors[speaker]) {
+          speakerColors[speaker] = SPEAKER_COLORS[speakerColorIndex % SPEAKER_COLORS.length];
+          speakerColorIndex++;
+        }
+
+        const colors = speakerColors[speaker];
+        elements.push(
+          <div key={elements.length} className={`${colors.name} ${colors.border} border-l-4 pl-3 py-2 mb-2 rounded-sm`}>
+            <div className={`${colors.text} font-semibold text-sm`}>{speaker}</div>
+            <div className={`${colors.text} text-sm mt-1`}>{text}</div>
+          </div>
+        );
+      } else {
+        elements.push(
+          <div key={elements.length} className="text-sm text-muted-foreground py-1">
+            {line}
+          </div>
+        );
+      }
+    }
+
+    return elements;
+  }, [transcript]);
+
+  return (
+    <div className="space-y-0.5">
+      {formattedTranscript}
+    </div>
+  );
+}
 
 export default function CallQuality() {
   const [content, setContent] = useState("");
@@ -314,11 +374,11 @@ export default function CallQuality() {
                 data-testid="dialog-input"
               />
 
-              <div className="flex gap-3">
+              <div className="flex gap-3 flex-wrap">
                 <Button
                   onClick={handleAnalyze}
                   disabled={!content.trim() || analysisMutation.isPending || isTranscribing}
-                  className="flex-1 h-12"
+                  className="flex-1 min-w-0 h-12"
                   data-testid="analyze-button"
                   title={!content.trim() ? "Загрузите файл или вставьте текст диалога" : ""}
                 >
@@ -343,7 +403,7 @@ export default function CallQuality() {
                     onClick={() => setIsFullscreen(true)}
                     size="icon"
                     variant="outline"
-                    className="h-12 w-12 shrink-0"
+                    className="h-12 w-12"
                     data-testid="fullscreen-button"
                     title="Развернуть на весь экран"
                   >
@@ -354,7 +414,7 @@ export default function CallQuality() {
                   onClick={clearContent}
                   variant="outline"
                   size="icon"
-                  className="h-12 w-12 shrink-0"
+                  className="h-12 w-12"
                   data-testid="clear-content-button"
                   title="Очистить текст"
                   disabled={isTranscribing}
@@ -367,6 +427,19 @@ export default function CallQuality() {
         </div>
 
         <div className="flex-1 flex flex-col gap-6 overflow-y-auto">
+          {content && !analysisMutation.data && !analysisMutation.isPending && !analysisMutation.isError && (
+            <Card className="border-dashed">
+              <CardHeader>
+                <CardTitle className="text-lg">Расшифровка диалога</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="max-h-96 overflow-y-auto pr-4">
+                  <TranscriptDisplay transcript={content} />
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {analysisMutation.isPending && (
             <Card>
               <CardContent className="p-12">
