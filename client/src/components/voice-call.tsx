@@ -72,8 +72,19 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
   });
 
   useEffect(() => {
+    if (levelRef.current !== level && conversation.status === "connected") {
+      conversation.endSession();
+      isStartingRef.current = false;
+    }
     levelRef.current = level;
-  }, [level]);
+  }, [level, conversation]);
+
+  useEffect(() => {
+    if (!isOpen && conversation.status === "connected") {
+      conversation.endSession();
+      isStartingRef.current = false;
+    }
+  }, [isOpen, conversation]);
 
   useEffect(() => {
     if (!isOpen || isStartingRef.current || conversation.status === "connected") {

@@ -114,6 +114,7 @@ export default function Trainer() {
   };
 
   const startLevel = (level: Level) => {
+    setIsVoiceCallOpen(false);
     setSelectedLevel(level);
     setMessages([
       {
