@@ -378,6 +378,49 @@ export async function registerRoutes(
     }
   });
 
+  // 11Labs Voice - Get signed URL for secure voice calls
+  app.get("/api/voice/signed-url", async (req, res) => {
+    try {
+      const agentId = process.env.ELEVENLABS_AGENT_ID;
+      const apiKey = process.env.ELEVENLABS_API_KEY;
+      
+      if (!agentId || !apiKey) {
+        return res.status(500).json({ 
+          error: "Voice agent not configured",
+          message: "Голосовой агент не настроен. Проверьте конфигурацию."
+        });
+      }
+
+      // Get signed URL from ElevenLabs API
+      const response = await fetch(
+        `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${agentId}`,
+        {
+          headers: {
+            "xi-api-key": apiKey,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("ElevenLabs API error:", errorText);
+        return res.status(response.status).json({ 
+          error: "Failed to get signed URL",
+          message: "Не удалось подключиться к голосовому агенту."
+        });
+      }
+
+      const data = await response.json();
+      res.json({ signedUrl: data.signed_url });
+    } catch (error: any) {
+      console.error("Voice signed URL error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Voice service error",
+        message: "Ошибка голосового сервиса. Попробуйте позже."
+      });
+    }
+  });
+
   // Chat/Trainer endpoint
   app.post("/api/chat", async (req, res) => {
     try {

@@ -56,5 +56,3 @@ integrations = ["javascript_openai:1.0.0"]
 [userenv]
 
 [userenv.shared]
-VITE_ELEVENLABS_AGENT_ID = "${ELEVENLABS_AGENT_ID}"
-VITE_ELEVENLABS_API_KEY = "${ELEVENLABS_API_KEY}"
