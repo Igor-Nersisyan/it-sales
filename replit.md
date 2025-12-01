@@ -86,10 +86,13 @@ Preferred communication style: Simple, everyday language.
 - Endpoint: `POST /api/generate-script`
 
 **4. Manager Trainer (Тренажёр):**
-- Interactive chatbot where AI plays a skeptical financial director
+- Interactive chatbot where AI plays different roles based on difficulty level
+- Four difficulty levels: Marketing Manager (level1), CFO (level2), Procurement Director (level3), CEO (level4)
+- Each level has different personality: easy/medium/hard/expert
+- Supports both text chat and WebRTC voice calls powered by 11Labs Conversational AI
 - User practices handling objections and stressful situations
 - Maintains conversation history for contextual responses
-- Endpoint: `POST /api/chat`
+- Endpoints: `POST /api/chat` (text), `GET /api/voice/signed-url?level=levelN` (voice)
 
 ### Build & Deployment
 

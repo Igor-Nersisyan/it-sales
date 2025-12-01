@@ -153,13 +153,24 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
   }, [conversation.status, startTime]);
 
   const handleEndCall = async () => {
-    await conversation.endSession();
-    if (timerRef.current) clearInterval(timerRef.current);
-    setStartTime(null);
-    setDuration("00:00");
-    isStartingRef.current = false;
-    setMicMuted(false);
-    onClose();
+    try {
+      if (timerRef.current) clearInterval(timerRef.current);
+      setStartTime(null);
+      setDuration("00:00");
+      isStartingRef.current = false;
+      setMicMuted(false);
+      
+      // Полностью завершить сессию перед закрытием
+      if (conversation.status === "connected") {
+        await conversation.endSession();
+        // Дождаться отключения
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    } catch (err) {
+      console.error("Error ending call:", err);
+    } finally {
+      onClose();
+    }
   };
 
   const handleToggleMute = async () => {
