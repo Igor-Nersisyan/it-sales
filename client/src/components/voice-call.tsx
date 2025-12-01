@@ -50,7 +50,7 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
   const [isLoading, setIsLoading] = useState(false);
   const timerRef = useRef<NodeJS.Timeout>();
   const isStartingRef = useRef(false);
-  const levelRef = useRef(level);
+  const sessionRef = useRef<{ level: Level; sessionId: string }>({ level, sessionId: Math.random().toString() });
 
   const conversation = useConversation({
     onConnect: () => {
@@ -62,56 +62,52 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
     onDisconnect: () => {
       console.log("Voice call disconnected");
       isStartingRef.current = false;
+      sessionRef.current.sessionId = Math.random().toString();
     },
     onError: (error) => {
       console.error("Voice call error:", error);
       setError("Ошибка голосового подключения. Попробуйте ещё раз.");
       isStartingRef.current = false;
       setIsLoading(false);
+      sessionRef.current.sessionId = Math.random().toString();
     },
   });
 
+  // Close old session if level changed while connected
   useEffect(() => {
-    if (levelRef.current !== level) {
-      if (conversation.status === "connected" || conversation.status === "connecting") {
-        (async () => {
-          await conversation.endSession();
-          await new Promise(resolve => setTimeout(resolve, 200));
-          isStartingRef.current = false;
-        })();
-      }
-      levelRef.current = level;
+    if (sessionRef.current.level !== level && conversation.status === "connected") {
+      conversation.endSession().then(() => {
+        sessionRef.current.level = level;
+        sessionRef.current.sessionId = Math.random().toString();
+      });
+    } else {
+      sessionRef.current.level = level;
     }
-  }, [level, conversation]);
+  }, [level]);
 
+  // Close session when closing voice call panel
   useEffect(() => {
-    if (!isOpen) {
-      if (conversation.status === "connected" || conversation.status === "connecting") {
-        (async () => {
-          await conversation.endSession();
-          await new Promise(resolve => setTimeout(resolve, 200));
-          isStartingRef.current = false;
-        })();
-      }
+    if (!isOpen && conversation.status === "connected") {
+      conversation.endSession();
+      isStartingRef.current = false;
     }
-  }, [isOpen, conversation]);
+  }, [isOpen]);
 
+  // Start call when panel opens
   useEffect(() => {
-    if (!isOpen || isStartingRef.current || conversation.status === "connected" || conversation.status === "connecting") {
+    if (!isOpen || isStartingRef.current || conversation.status !== "disconnected") {
       return;
     }
 
     const startCall = async () => {
-      if (isStartingRef.current) return;
-      if (conversation.status === "connected" || conversation.status === "connecting") return;
+      if (isStartingRef.current || conversation.status !== "disconnected") return;
       
       isStartingRef.current = true;
       setIsLoading(true);
       setError(null);
 
       try {
-        const currentLevel = levelRef.current;
-        const response = await fetch(`/api/voice/signed-url?level=${currentLevel}`);
+        const response = await fetch(`/api/voice/signed-url?level=${level}`);
         
         if (!response.ok) {
           const data = await response.json();
@@ -124,7 +120,7 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
           throw new Error("Подписанный URL не получен");
         }
 
-        const levelData = LEVEL_CONTEXT[currentLevel];
+        const levelData = LEVEL_CONTEXT[level];
         
         await conversation.startSession({
           signedUrl,
@@ -132,7 +128,7 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
             role: levelData.role,
             company: levelData.company,
             personality: levelData.personality,
-            level: currentLevel,
+            level: level,
           },
         });
       } catch (err: any) {
@@ -144,8 +140,9 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
     };
 
     startCall();
-  }, [isOpen, conversation]);
+  }, [isOpen, level, conversation.status]);
 
+  // Timer effect
   useEffect(() => {
     if (conversation.status !== "connected" || !startTime) {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -164,6 +161,15 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
     };
   }, [conversation.status, startTime]);
 
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (conversation.status === "connected") {
+        conversation.endSession().catch(() => {});
+      }
+    };
+  }, []);
+
   const handleEndCall = async () => {
     try {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -172,11 +178,8 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
       isStartingRef.current = false;
       setMicMuted(false);
       
-      // Полностью завершить сессию перед закрытием
       if (conversation.status === "connected") {
         await conversation.endSession();
-        // Дождаться отключения
-        await new Promise(resolve => setTimeout(resolve, 100));
       }
     } catch (err) {
       console.error("Error ending call:", err);
