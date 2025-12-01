@@ -19,6 +19,10 @@ localPort = 39865
 externalPort = 3002
 
 [[ports]]
+localPort = 41917
+externalPort = 3001
+
+[[ports]]
 localPort = 42489
 externalPort = 3000
 
@@ -48,3 +52,9 @@ waitForPort = 5000
 
 [agent]
 integrations = ["javascript_openai:1.0.0"]
+
+[userenv]
+
+[userenv.shared]
+VITE_ELEVENLABS_AGENT_ID = "${ELEVENLABS_AGENT_ID}"
+VITE_ELEVENLABS_API_KEY = "${ELEVENLABS_API_KEY}"

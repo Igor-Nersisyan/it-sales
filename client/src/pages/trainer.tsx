@@ -8,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { VoiceCall } from "@/components/voice-call";
 import { 
   Send, 
   Loader2, 
@@ -18,7 +19,8 @@ import {
   AlertCircle,
   ChevronRight,
   AlertTriangle,
-  Lightbulb
+  Lightbulb,
+  Phone
 } from "lucide-react";
 import type { ChatMessage, ChatResponse } from "@shared/schema";
 
@@ -71,6 +73,7 @@ export default function Trainer() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [lastErrors, setLastErrors] = useState<any[]>([]);
+  const [isVoiceCallOpen, setIsVoiceCallOpen] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -107,6 +110,7 @@ export default function Trainer() {
     setMessages([]);
     setInput("");
     setLastErrors([]);
+    setIsVoiceCallOpen(false);
   };
 
   const startLevel = (level: Level) => {
@@ -202,7 +206,19 @@ export default function Trainer() {
           >
             ← Выбрать другой уровень
           </Button>
-          <Badge variant="secondary">{levelData.difficulty}</Badge>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsVoiceCallOpen(!isVoiceCallOpen)}
+              data-testid="button-start-voice-call"
+              className="gap-2"
+            >
+              <Phone className="h-4 w-4" />
+              {isVoiceCallOpen ? "В звонке" : "Позвонить"}
+            </Button>
+            <Badge variant="secondary">{levelData.difficulty}</Badge>
+          </div>
         </div>
       </div>
 
@@ -353,6 +369,15 @@ export default function Trainer() {
           </div>
         </div>
       </div>
+
+      {/* Компонент голосового звонка */}
+      {selectedLevel && (
+        <VoiceCall
+          level={selectedLevel}
+          isOpen={isVoiceCallOpen}
+          onClose={() => setIsVoiceCallOpen(false)}
+        />
+      )}
     </div>
   );
 }
