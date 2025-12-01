@@ -116,6 +116,10 @@ Preferred communication style: Simple, everyday language.
 **AI Services:**
 - OpenAI API (GPT-5 model) - Requires `OPENAI_API_KEY` environment variable
 - Used for call analysis, proposal generation, script creation, and chatbot interactions
+- 11Labs Conversational AI - Requires `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` environment variables
+- Used for voice-based sales training in Trainer module
+- Agent prompt must include `{{role}}`, `{{company}}`, `{{personality}}` template variables for level differentiation
+- Backend endpoint: `GET /api/voice/signed-url?level=levelN` returns secure signed URL for WebRTC connection
 
 **Database:**
 - Neon Serverless PostgreSQL - Requires `DATABASE_URL` environment variable
