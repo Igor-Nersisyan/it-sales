@@ -49,74 +49,79 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const timerRef = useRef<NodeJS.Timeout>();
-  const hasStartedRef = useRef(false);
+  const isStartingRef = useRef(false);
+  const levelRef = useRef(level);
 
   const conversation = useConversation({
     onConnect: () => {
       console.log("Voice call connected");
       setStartTime(Date.now());
       setError(null);
+      setIsLoading(false);
     },
     onDisconnect: () => {
       console.log("Voice call disconnected");
+      isStartingRef.current = false;
     },
     onError: (error) => {
       console.error("Voice call error:", error);
       setError("Ошибка голосового подключения. Попробуйте ещё раз.");
+      isStartingRef.current = false;
+      setIsLoading(false);
     },
   });
 
-  const startCall = useCallback(async () => {
-    if (hasStartedRef.current) return;
-    hasStartedRef.current = true;
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch(`/api/voice/signed-url?level=${level}`);
-      
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Не удалось получить доступ к голосовому агенту");
-      }
-      
-      const { signedUrl } = await response.json();
-      
-      if (!signedUrl) {
-        throw new Error("Подписанный URL не получен");
-      }
-
-      const levelData = LEVEL_CONTEXT[level];
-      
-      await conversation.startSession({
-        signedUrl,
-        dynamicVariables: {
-          role: levelData.role,
-          company: levelData.company,
-          personality: levelData.personality,
-          level: level,
-        },
-      });
-    } catch (err: any) {
-      console.error("Failed to start voice call:", err);
-      setError(err.message || "Не удалось начать звонок");
-      hasStartedRef.current = false;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [conversation, level]);
+  useEffect(() => {
+    levelRef.current = level;
+  }, [level]);
 
   useEffect(() => {
-    if (isOpen && !hasStartedRef.current) {
-      startCall();
+    if (!isOpen || isStartingRef.current || conversation.status === "connected") {
+      return;
     }
-    
-    return () => {
-      if (!isOpen) {
-        hasStartedRef.current = false;
+
+    const startCall = async () => {
+      if (isStartingRef.current) return;
+      isStartingRef.current = true;
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const currentLevel = levelRef.current;
+        const response = await fetch(`/api/voice/signed-url?level=${currentLevel}`);
+        
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.message || "Не удалось получить доступ к голосовому агенту");
+        }
+        
+        const { signedUrl } = await response.json();
+        
+        if (!signedUrl) {
+          throw new Error("Подписанный URL не получен");
+        }
+
+        const levelData = LEVEL_CONTEXT[currentLevel];
+        
+        await conversation.startSession({
+          signedUrl,
+          dynamicVariables: {
+            role: levelData.role,
+            company: levelData.company,
+            personality: levelData.personality,
+            level: currentLevel,
+          },
+        });
+      } catch (err: any) {
+        console.error("Failed to start voice call:", err);
+        setError(err.message || "Не удалось начать звонок");
+        isStartingRef.current = false;
+        setIsLoading(false);
       }
     };
-  }, [isOpen, startCall]);
+
+    startCall();
+  }, [isOpen, conversation]);
 
   useEffect(() => {
     if (conversation.status !== "connected" || !startTime) {
@@ -141,7 +146,7 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
     if (timerRef.current) clearInterval(timerRef.current);
     setStartTime(null);
     setDuration("00:00");
-    hasStartedRef.current = false;
+    isStartingRef.current = false;
     setMicMuted(false);
     onClose();
   };
