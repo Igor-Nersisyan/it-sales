@@ -383,40 +383,92 @@ export async function registerRoutes(
     try {
       const agentId = process.env.ELEVENLABS_AGENT_ID;
       const apiKey = process.env.ELEVENLABS_API_KEY;
+      const level = req.query.level as string || "level2";
       
-      if (!agentId || !apiKey) {
-        return res.status(500).json({ 
-          error: "Voice agent not configured",
-          message: "Голосовой агент не настроен. Проверьте конфигурацию."
+      // Validate credentials
+      if (!agentId) {
+        console.error("ELEVENLABS_AGENT_ID not configured");
+        return res.status(503).json({ 
+          error: "voice_not_configured",
+          message: "Голосовой агент не настроен. Добавьте ELEVENLABS_AGENT_ID в секреты."
+        });
+      }
+      
+      if (!apiKey) {
+        console.error("ELEVENLABS_API_KEY not configured");
+        return res.status(503).json({ 
+          error: "voice_not_configured",
+          message: "API ключ не настроен. Добавьте ELEVENLABS_API_KEY в секреты."
         });
       }
 
-      // Get signed URL from ElevenLabs API
-      const response = await fetch(
-        `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${agentId}`,
-        {
-          headers: {
-            "xi-api-key": apiKey,
-          },
+      // Get signed URL from ElevenLabs API with timeout
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      
+      try {
+        const response = await fetch(
+          `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${agentId}`,
+          {
+            headers: {
+              "xi-api-key": apiKey,
+            },
+            signal: controller.signal,
+          }
+        );
+        
+        clearTimeout(timeout);
+
+        if (!response.ok) {
+          let errorMessage = "Не удалось подключиться к голосовому агенту.";
+          try {
+            const errorData = await response.json();
+            console.error("ElevenLabs API error:", errorData);
+            if (response.status === 401) {
+              errorMessage = "Неверный API ключ ElevenLabs.";
+            } else if (response.status === 404) {
+              errorMessage = "Агент не найден. Проверьте ELEVENLABS_AGENT_ID.";
+            }
+          } catch {
+            console.error("ElevenLabs API error: status", response.status);
+          }
+          
+          return res.status(response.status >= 500 ? 502 : response.status).json({ 
+            error: "elevenlabs_error",
+            message: errorMessage
+          });
         }
-      );
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("ElevenLabs API error:", errorText);
-        return res.status(response.status).json({ 
-          error: "Failed to get signed URL",
-          message: "Не удалось подключиться к голосовому агенту."
+        const data = await response.json();
+        
+        if (!data.signed_url) {
+          console.error("ElevenLabs returned empty signed_url");
+          return res.status(502).json({
+            error: "invalid_response",
+            message: "Получен некорректный ответ от голосового сервиса."
+          });
+        }
+        
+        res.json({ 
+          signedUrl: data.signed_url,
+          level 
         });
+      } catch (fetchError: any) {
+        clearTimeout(timeout);
+        if (fetchError.name === "AbortError") {
+          console.error("ElevenLabs API timeout");
+          return res.status(504).json({
+            error: "timeout",
+            message: "Превышено время ожидания ответа от голосового сервиса."
+          });
+        }
+        throw fetchError;
       }
-
-      const data = await response.json();
-      res.json({ signedUrl: data.signed_url });
     } catch (error: any) {
       console.error("Voice signed URL error:", error?.message || error);
       res.status(500).json({ 
-        error: "Voice service error",
-        message: "Ошибка голосового сервиса. Попробуйте позже."
+        error: "internal_error",
+        message: "Внутренняя ошибка сервиса. Попробуйте позже."
       });
     }
   });

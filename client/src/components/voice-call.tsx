@@ -1,16 +1,39 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useConversation } from "@elevenlabs/react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Phone, PhoneOff, Loader2, Mic, MicOff } from "lucide-react";
+import { PhoneOff, Loader2, Mic, MicOff, AlertCircle } from "lucide-react";
 
 type Level = "level1" | "level2" | "level3" | "level4";
 
-const LEVEL_CONTEXT: Record<Level, string> = {
-  level1: "Ты разговариваешь с Руководителем отдела маркетинга. Он открыт к общению и заинтересован в инновациях. Фокусируйся на выгодах, не на цене.",
-  level2: "Ты разговариваешь с Финансовым директором. Он занятой человек, уже есть сисадмин. Нужно чётко показать ROI.",
-  level3: "Ты разговариваешь с Директором по закупкам. Он перфекционист, требует доказательство. Будет критиковать всё, не верит словам. Нужны кейсы, факты и цифры.",
-  level4: "Ты разговариваешь с Генеральным директором. Супер-занятой. Покажи ему в первые 10 секунд, почему это для него. Эго—важнейший фактор. Требует уважения и реальных данных.",
+const LEVEL_NAMES: Record<Level, string> = {
+  level1: "Руководитель отдела маркетинга",
+  level2: "Финансовый директор",
+  level3: "Директор по закупкам",
+  level4: "Генеральный директор",
+};
+
+const LEVEL_CONTEXT: Record<Level, { role: string; company: string; personality: string }> = {
+  level1: {
+    role: "Руководитель отдела маркетинга",
+    company: "БрендМастер",
+    personality: "Ты открыт к общению и заинтересован в инновациях. Фокусируйся на выгодах, не на цене. Ты позитивный и лёгкий собеседник.",
+  },
+  level2: {
+    role: "Финансовый директор",
+    company: "СтальПром",
+    personality: "Ты занятой человек, у тебя уже есть сисадмин. Тебе нужно чётко показать ROI. Ты скептичен но справедлив.",
+  },
+  level3: {
+    role: "Директор по закупкам",
+    company: "ПроизвЛабиринт",
+    personality: "Ты перфекционист, требуешь доказательства. Ты критикуешь всё, не веришь словам. Тебе нужны кейсы, факты и цифры.",
+  },
+  level4: {
+    role: "Генеральный директор",
+    company: "ТехноВласть",
+    personality: "Ты супер-занятой. Продавец должен показать тебе в первые 10 секунд, почему это для тебя важно. Твоё эго—важнейший фактор. Ты требуешь уважения и реальных данных.",
+  },
 };
 
 interface VoiceCallProps {
@@ -20,47 +43,81 @@ interface VoiceCallProps {
 }
 
 export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
-  const conversation = useConversation();
-  const [isMuted, setIsMuted] = useState(false);
+  const [micMuted, setMicMuted] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [duration, setDuration] = useState("00:00");
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const timerRef = useRef<NodeJS.Timeout>();
+  const hasStartedRef = useRef(false);
 
-  // Инициализация звонка
+  const conversation = useConversation({
+    onConnect: () => {
+      console.log("Voice call connected");
+      setStartTime(Date.now());
+      setError(null);
+    },
+    onDisconnect: () => {
+      console.log("Voice call disconnected");
+    },
+    onError: (error) => {
+      console.error("Voice call error:", error);
+      setError("Ошибка голосового подключения. Попробуйте ещё раз.");
+    },
+  });
+
+  const startCall = useCallback(async () => {
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/voice/signed-url?level=${level}`);
+      
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.message || "Не удалось получить доступ к голосовому агенту");
+      }
+      
+      const { signedUrl } = await response.json();
+      
+      if (!signedUrl) {
+        throw new Error("Подписанный URL не получен");
+      }
+
+      const levelData = LEVEL_CONTEXT[level];
+      
+      await conversation.startSession({
+        signedUrl,
+        dynamicVariables: {
+          role: levelData.role,
+          company: levelData.company,
+          personality: levelData.personality,
+          level: level,
+        },
+      });
+    } catch (err: any) {
+      console.error("Failed to start voice call:", err);
+      setError(err.message || "Не удалось начать звонок");
+      hasStartedRef.current = false;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [conversation, level]);
+
   useEffect(() => {
-    if (!isOpen) return;
-
-    const startCall = async () => {
-      try {
-        const agentId = import.meta.env.VITE_ELEVENLABS_AGENT_ID;
-        if (!agentId) {
-          console.error("Agent ID not configured");
-          return;
-        }
-
-        // Начинаем сессию с контекстом уровня
-        await conversation.startSession({
-          agentId,
-          // Передаём контекст через custom data
-          overrides: {
-            agent: {
-              prompt: {
-                custom: LEVEL_CONTEXT[level],
-              },
-            },
-          },
-        });
-
-        setStartTime(Date.now());
-      } catch (error) {
-        console.error("Failed to start voice call:", error);
+    if (isOpen && !hasStartedRef.current) {
+      startCall();
+    }
+    
+    return () => {
+      if (!isOpen) {
+        hasStartedRef.current = false;
       }
     };
+  }, [isOpen, startCall]);
 
-    startCall();
-  }, [isOpen, level, conversation]);
-
-  // Таймер для отслеживания длительности
   useEffect(() => {
     if (conversation.status !== "connected" || !startTime) {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -84,54 +141,66 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
     if (timerRef.current) clearInterval(timerRef.current);
     setStartTime(null);
     setDuration("00:00");
+    hasStartedRef.current = false;
+    setMicMuted(false);
     onClose();
   };
 
-  const handleToggleMute = () => {
-    conversation.isMuted ? conversation.unmute() : conversation.mute();
-    setIsMuted(!isMuted);
+  const handleToggleMute = async () => {
+    const newMuted = !micMuted;
+    setMicMuted(newMuted);
+    
+    try {
+      await conversation.setVolume({ volume: newMuted ? 0 : 1 });
+    } catch (err) {
+      console.error("Failed to toggle mute:", err);
+    }
   };
 
   if (!isOpen) return null;
 
-  const statusMessages = {
-    connecting: "Подключение к агенту...",
-    connected: "Звонок активен",
-    disconnected: "Звонок завершён",
-    error: "Ошибка подключения",
+  const getStatusInfo = () => {
+    if (error) return { text: error, color: "bg-red-500" };
+    if (isLoading) return { text: "Подключение...", color: "bg-yellow-500" };
+    
+    switch (conversation.status) {
+      case "connected":
+        return { text: conversation.isSpeaking ? "Агент говорит..." : "Звонок активен", color: "bg-green-500" };
+      case "connecting":
+        return { text: "Подключение к агенту...", color: "bg-yellow-500" };
+      case "disconnected":
+        return { text: "Звонок завершён", color: "bg-gray-500" };
+      default:
+        return { text: "Загрузка...", color: "bg-gray-400" };
+    }
   };
+
+  const statusInfo = getStatusInfo();
 
   return (
     <Card className="fixed bottom-4 right-4 w-80 p-6 shadow-lg z-50 bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
       <div className="space-y-4">
-        {/* Статус */}
         <div className="text-center">
+          <p className="text-xs text-muted-foreground mb-1">{LEVEL_NAMES[level]}</p>
           <div className="flex items-center justify-center gap-2 mb-2">
-            <div
-              className={`w-3 h-3 rounded-full animate-pulse ${
-                conversation.status === "connected"
-                  ? "bg-green-500"
-                  : conversation.status === "connecting"
-                    ? "bg-yellow-500"
-                    : "bg-red-500"
-              }`}
-            />
-            <span className="text-sm font-medium">
-              {statusMessages[conversation.status] || "Загрузка..."}
-            </span>
+            <div className={`w-3 h-3 rounded-full animate-pulse ${statusInfo.color}`} />
+            <span className="text-sm font-medium">{statusInfo.text}</span>
           </div>
           <div className="text-2xl font-mono font-bold text-primary">{duration}</div>
         </div>
 
-        {/* Визуализация звука (простая волна) */}
         {conversation.status === "connected" && (
           <div className="flex items-center justify-center gap-1 h-8">
             {[0, 1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="w-1 bg-primary/60 rounded-full animate-pulse"
+                className={`w-1 rounded-full transition-all duration-150 ${
+                  conversation.isSpeaking 
+                    ? "bg-primary animate-pulse" 
+                    : "bg-muted-foreground/30"
+                }`}
                 style={{
-                  height: `${12 + i * 4}px`,
+                  height: conversation.isSpeaking ? `${12 + Math.random() * 16}px` : "8px",
                   animationDelay: `${i * 100}ms`,
                 }}
               />
@@ -139,46 +208,53 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
           </div>
         )}
 
-        {/* Кнопки */}
+        {error && (
+          <div className="flex items-center gap-2 text-destructive text-sm bg-destructive/10 px-3 py-2 rounded-lg">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
         <div className="flex gap-2">
           {conversation.status === "connected" && (
             <Button
-              variant={isMuted ? "destructive" : "secondary"}
+              variant={micMuted ? "destructive" : "secondary"}
               size="sm"
               onClick={handleToggleMute}
               className="flex-1"
               data-testid="button-toggle-mute"
             >
-              {isMuted ? (
+              {micMuted ? (
                 <MicOff className="h-4 w-4 mr-2" />
               ) : (
                 <Mic className="h-4 w-4 mr-2" />
               )}
-              {isMuted ? "Выкл" : "Вкл"}
+              {micMuted ? "Вкл микр" : "Выкл микр"}
             </Button>
           )}
 
           <Button
-            variant={conversation.status === "connecting" ? "outline" : "destructive"}
+            variant={isLoading || conversation.status === "connecting" ? "outline" : "destructive"}
             size="sm"
             onClick={handleEndCall}
             className="flex-1"
             data-testid="button-end-call"
           >
-            {conversation.status === "connecting" ? (
+            {isLoading || conversation.status === "connecting" ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
               <PhoneOff className="h-4 w-4 mr-2" />
             )}
-            {conversation.status === "connecting" ? "Отмена" : "Завершить"}
+            {isLoading || conversation.status === "connecting" ? "Отмена" : "Завершить"}
           </Button>
         </div>
 
-        {/* Информация */}
-        <div className="text-xs text-muted-foreground text-center">
-          <p>🎤 Микрофон включен</p>
-          <p>🔊 Динамик включен</p>
-        </div>
+        {conversation.status === "connected" && (
+          <div className="text-xs text-muted-foreground text-center space-y-1">
+            <p>Микрофон: {micMuted ? "выключен" : "включён"}</p>
+            <p>Говорите чётко в микрофон</p>
+          </div>
+        )}
       </div>
     </Card>
   );
