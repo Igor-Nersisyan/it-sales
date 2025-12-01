@@ -1,8 +1,15 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useConversation } from "@elevenlabs/react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PhoneOff, Loader2, Mic, MicOff, AlertCircle } from "lucide-react";
+import { 
+  getSessionState, 
+  setSessionState, 
+  setEndSessionFn, 
+  endCurrentSession, 
+  canStartNewSession 
+} from "@/lib/voice-session";
 
 type Level = "level1" | "level2" | "level3" | "level4";
 
@@ -49,60 +56,64 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const timerRef = useRef<NodeJS.Timeout>();
-  const isStartingRef = useRef(false);
-  const sessionRef = useRef<{ level: Level; sessionId: string }>({ level, sessionId: Math.random().toString() });
+  const mountedRef = useRef(true);
 
   const conversation = useConversation({
     onConnect: () => {
-      console.log("Voice call connected");
+      console.log("Voice call connected for level:", level);
+      if (!mountedRef.current) return;
+      setSessionState("connected");
       setStartTime(Date.now());
       setError(null);
       setIsLoading(false);
     },
     onDisconnect: () => {
       console.log("Voice call disconnected");
-      isStartingRef.current = false;
-      sessionRef.current.sessionId = Math.random().toString();
+      if (!mountedRef.current) return;
+      setSessionState("idle");
+      setEndSessionFn(null);
     },
     onError: (error) => {
       console.error("Voice call error:", error);
+      if (!mountedRef.current) return;
+      setSessionState("idle");
+      setEndSessionFn(null);
       setError("Ошибка голосового подключения. Попробуйте ещё раз.");
-      isStartingRef.current = false;
       setIsLoading(false);
-      sessionRef.current.sessionId = Math.random().toString();
     },
   });
 
-  // Close old session if level changed while connected
+  // Register endSession function for global access
   useEffect(() => {
-    if (sessionRef.current.level !== level && conversation.status === "connected") {
-      conversation.endSession().then(() => {
-        sessionRef.current.level = level;
-        sessionRef.current.sessionId = Math.random().toString();
-      });
-    } else {
-      sessionRef.current.level = level;
-    }
-  }, [level]);
+    setEndSessionFn(() => conversation.endSession());
+    return () => {
+      setEndSessionFn(null);
+    };
+  }, [conversation]);
 
-  // Close session when closing voice call panel
+  // Track mounted state
   useEffect(() => {
-    if (!isOpen && conversation.status === "connected") {
-      conversation.endSession();
-      isStartingRef.current = false;
-    }
-  }, [isOpen]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Start call when panel opens
   useEffect(() => {
-    if (!isOpen || isStartingRef.current || conversation.status !== "disconnected") {
-      return;
-    }
+    if (!isOpen) return;
 
     const startCall = async () => {
-      if (isStartingRef.current || conversation.status !== "disconnected") return;
+      // First, end any existing session
+      await endCurrentSession();
       
-      isStartingRef.current = true;
+      // Check if we can start
+      if (!canStartNewSession()) {
+        console.log("Cannot start new session, current state:", getSessionState());
+        return;
+      }
+
+      setSessionState("connecting");
       setIsLoading(true);
       setError(null);
 
@@ -133,14 +144,16 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
         });
       } catch (err: any) {
         console.error("Failed to start voice call:", err);
-        setError(err.message || "Не удалось начать звонок");
-        isStartingRef.current = false;
-        setIsLoading(false);
+        if (mountedRef.current) {
+          setError(err.message || "Не удалось начать звонок");
+          setSessionState("idle");
+          setIsLoading(false);
+        }
       }
     };
 
     startCall();
-  }, [isOpen, level, conversation.status]);
+  }, [isOpen, level]);
 
   // Timer effect
   useEffect(() => {
@@ -175,12 +188,9 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
       if (timerRef.current) clearInterval(timerRef.current);
       setStartTime(null);
       setDuration("00:00");
-      isStartingRef.current = false;
       setMicMuted(false);
       
-      if (conversation.status === "connected") {
-        await conversation.endSession();
-      }
+      await endCurrentSession();
     } catch (err) {
       console.error("Error ending call:", err);
     } finally {
