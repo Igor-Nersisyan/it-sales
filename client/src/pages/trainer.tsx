@@ -374,6 +374,7 @@ export default function Trainer() {
       {/* Компонент голосового звонка */}
       {selectedLevel && (
         <VoiceCall
+          key={selectedLevel}
           level={selectedLevel}
           isOpen={isVoiceCallOpen}
           onClose={() => setIsVoiceCallOpen(false)}

@@ -72,27 +72,39 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
   });
 
   useEffect(() => {
-    if (levelRef.current !== level && conversation.status === "connected") {
-      conversation.endSession();
-      isStartingRef.current = false;
+    if (levelRef.current !== level) {
+      if (conversation.status === "connected" || conversation.status === "connecting") {
+        (async () => {
+          await conversation.endSession();
+          await new Promise(resolve => setTimeout(resolve, 200));
+          isStartingRef.current = false;
+        })();
+      }
+      levelRef.current = level;
     }
-    levelRef.current = level;
   }, [level, conversation]);
 
   useEffect(() => {
-    if (!isOpen && conversation.status === "connected") {
-      conversation.endSession();
-      isStartingRef.current = false;
+    if (!isOpen) {
+      if (conversation.status === "connected" || conversation.status === "connecting") {
+        (async () => {
+          await conversation.endSession();
+          await new Promise(resolve => setTimeout(resolve, 200));
+          isStartingRef.current = false;
+        })();
+      }
     }
   }, [isOpen, conversation]);
 
   useEffect(() => {
-    if (!isOpen || isStartingRef.current || conversation.status === "connected") {
+    if (!isOpen || isStartingRef.current || conversation.status === "connected" || conversation.status === "connecting") {
       return;
     }
 
     const startCall = async () => {
       if (isStartingRef.current) return;
+      if (conversation.status === "connected" || conversation.status === "connecting") return;
+      
       isStartingRef.current = true;
       setIsLoading(true);
       setError(null);
