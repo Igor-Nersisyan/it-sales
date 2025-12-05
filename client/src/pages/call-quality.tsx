@@ -25,12 +25,13 @@ import {
   Download,
   MessageCircle,
   Send,
-  Sparkles,
   Target,
   Eye
 } from "lucide-react";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import type { CallAnalysisResult, AnalysisChatResponse } from "@shared/schema";
 
 const SPEAKER_COLORS = [
@@ -103,7 +104,6 @@ export default function CallQuality() {
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
-  const [showDetailedAnalysis, setShowDetailedAnalysis] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -696,183 +696,172 @@ export default function CallQuality() {
               <div className="space-y-6">
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm leading-none">
-                      {result.score}
-                    </div>
-                    <span>из 10 баллов</span>
-                  </CardTitle>
+                  <div className="flex items-center justify-between flex-wrap gap-4">
+                    <CardTitle className="text-lg flex items-center gap-3">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-xl leading-none">
+                        {result.score}
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground text-sm font-normal">из 10 баллов</span>
+                      </div>
+                    </CardTitle>
+                    {result.detailedAnalysis && (
+                      <div className="flex gap-2 flex-wrap">
+                        <Badge variant="outline" className="flex items-center gap-1">
+                          <MessageCircle className="h-3 w-3" />
+                          {result.detailedAnalysis.communicationStyle.split('.')[0]}
+                        </Badge>
+                        <Badge variant="outline" className="flex items-center gap-1">
+                          <Eye className="h-3 w-3" />
+                          {result.detailedAnalysis.emotionalTone.split('.')[0]}
+                        </Badge>
+                      </div>
+                    )}
+                  </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-6">
                   <p className="text-muted-foreground" data-testid="analysis-feedback">
                     {result.feedback}
                   </p>
-                </CardContent>
-              </Card>
 
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg">Чек-лист</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2" data-testid="analysis-checklist">
-                    {checklistItems.map((item) => {
-                      const itemData = result.checklist[item.key];
-                      const isExpanded = expandedItems.has(item.key);
-                      return (
-                        <div
-                          key={item.key}
-                          className="rounded-lg border border-muted-foreground/20 overflow-hidden"
-                        >
-                          <button
-                            onClick={() => toggleExpanded(item.key)}
-                            className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors text-left"
-                            data-testid={`checklist-item-${item.key}`}
+                  <Separator />
+
+                  <div>
+                    <h4 className="text-sm font-semibold mb-3">Чек-лист</h4>
+                    <div className="space-y-2" data-testid="analysis-checklist">
+                      {checklistItems.map((item) => {
+                        const itemData = result.checklist[item.key];
+                        const isExpanded = expandedItems.has(item.key);
+                        return (
+                          <div
+                            key={item.key}
+                            className="rounded-lg border border-muted-foreground/20 overflow-hidden"
                           >
-                            <div className="flex items-center gap-3 flex-1 min-w-0">
-                              <span className="text-sm flex-1">{item.label}</span>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <Badge variant={itemData.passed ? "default" : "secondary"} className="flex items-center gap-1">
-                                {itemData.passed ? (
-                                  <><CheckCircle2 className="h-3 w-3" /> ОК</>
-                                ) : (
-                                  <><XCircle className="h-3 w-3" /> Нет</>
-                                )}
-                              </Badge>
-                              <ChevronDown className={`h-4 w-4 transition-transform shrink-0 ${isExpanded ? 'rotate-180' : ''}`} />
-                            </div>
-                          </button>
-                          {isExpanded && itemData.comment && (
-                            <div className="px-3 pb-3 pt-0 border-t border-muted-foreground/10 bg-muted/30">
-                              <p className="text-sm text-muted-foreground">{itemData.comment}</p>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <div className="grid gap-6 lg:grid-cols-2">
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
-                      <TrendingUp className="h-5 w-5 shrink-0" />
-                      Сильные стороны
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-3">
-                      {result.strengths.map((item, i) => (
-                        <li key={i} className="text-sm text-muted-foreground flex items-center gap-3">
-                          <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                      <Lightbulb className="h-5 w-5 shrink-0" />
-                      Что улучшить
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-3">
-                      {result.improvements.map((item, i) => (
-                        <li key={i} className="text-sm text-muted-foreground flex items-center gap-3">
-                          <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {result.detailedAnalysis && (
-                <Card>
-                  <CardHeader className="pb-3 cursor-pointer" onClick={() => setShowDetailedAnalysis(!showDetailedAnalysis)}>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="flex items-center gap-2 text-primary">
-                        <Sparkles className="h-5 w-5 shrink-0" />
-                        Детальный анализ
-                      </CardTitle>
-                      <ChevronDown className={`h-5 w-5 transition-transform ${showDetailedAnalysis ? 'rotate-180' : ''}`} />
+                            <button
+                              onClick={() => toggleExpanded(item.key)}
+                              className="w-full flex items-center justify-between p-3 hover:bg-muted/50 transition-colors text-left"
+                              data-testid={`checklist-item-${item.key}`}
+                            >
+                              <div className="flex items-center gap-3 flex-1 min-w-0">
+                                <span className="text-sm flex-1">{item.label}</span>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <Badge variant={itemData.passed ? "default" : "secondary"} className="flex items-center gap-1">
+                                  {itemData.passed ? (
+                                    <><CheckCircle2 className="h-3 w-3" /> ОК</>
+                                  ) : (
+                                    <><XCircle className="h-3 w-3" /> Нет</>
+                                  )}
+                                </Badge>
+                                <ChevronDown className={`h-4 w-4 transition-transform shrink-0 ${isExpanded ? 'rotate-180' : ''}`} />
+                              </div>
+                            </button>
+                            {isExpanded && itemData.comment && (
+                              <div className="px-3 pb-3 pt-0 border-t border-muted-foreground/10 bg-muted/30">
+                                <p className="text-sm text-muted-foreground">{itemData.comment}</p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
-                  </CardHeader>
-                  {showDetailedAnalysis && (
-                    <CardContent className="space-y-4">
-                      <div>
-                        <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
-                          <MessageCircle className="h-4 w-4" /> Стиль общения
-                        </h4>
-                        <p className="text-sm text-muted-foreground">{result.detailedAnalysis.communicationStyle}</p>
-                      </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    <div>
+                      <h4 className="text-sm font-semibold mb-3 flex items-center gap-2 text-green-600 dark:text-green-400">
+                        <TrendingUp className="h-4 w-4 shrink-0" />
+                        Сильные стороны
+                      </h4>
+                      <ul className="space-y-2">
+                        {result.strengths.map((item, i) => (
+                          <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                            <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      <h4 className="text-sm font-semibold mb-3 flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                        <Lightbulb className="h-4 w-4 shrink-0" />
+                        Что улучшить
+                      </h4>
+                      <ul className="space-y-2">
+                        {result.improvements.map((item, i) => (
+                          <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                            <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  {result.detailedAnalysis && result.detailedAnalysis.keyMoments.length > 0 && (
+                    <>
                       <Separator />
                       <div>
-                        <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
-                          <Eye className="h-4 w-4" /> Эмоциональный тон
+                        <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                          <Target className="h-4 w-4 text-primary" />
+                          Ключевые моменты
                         </h4>
-                        <p className="text-sm text-muted-foreground">{result.detailedAnalysis.emotionalTone}</p>
+                        <ul className="space-y-2">
+                          {result.detailedAnalysis.keyMoments.map((moment, i) => (
+                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">{i + 1}</span>
+                              <span>{moment}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                      {result.detailedAnalysis.keyMoments.length > 0 && (
-                        <>
-                          <Separator />
-                          <div>
-                            <h4 className="text-sm font-semibold mb-2">Ключевые моменты</h4>
-                            <ul className="space-y-2">
-                              {result.detailedAnalysis.keyMoments.map((moment, i) => (
-                                <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                                  <Target className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
-                                  <span>{moment}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        </>
-                      )}
-                      {result.detailedAnalysis.missedOpportunities.length > 0 && (
-                        <>
-                          <Separator />
-                          <div>
-                            <h4 className="text-sm font-semibold mb-2 text-amber-600 dark:text-amber-400">Упущенные возможности</h4>
-                            <ul className="space-y-2">
-                              {result.detailedAnalysis.missedOpportunities.map((item, i) => (
-                                <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                                  <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-500" />
-                                  <span>{item}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        </>
-                      )}
-                      {result.detailedAnalysis.recommendations.length > 0 && (
-                        <>
-                          <Separator />
-                          <div>
-                            <h4 className="text-sm font-semibold mb-2 text-green-600 dark:text-green-400">Рекомендации</h4>
-                            <ul className="space-y-2">
-                              {result.detailedAnalysis.recommendations.map((rec, i) => (
-                                <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                                  <Lightbulb className="h-4 w-4 mt-0.5 shrink-0 text-green-500" />
-                                  <span>{rec}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        </>
-                      )}
-                    </CardContent>
+                    </>
                   )}
-                </Card>
-              )}
+
+                  {result.detailedAnalysis && result.detailedAnalysis.missedOpportunities.length > 0 && (
+                    <>
+                      <Separator />
+                      <div>
+                        <h4 className="text-sm font-semibold mb-3 text-amber-600 dark:text-amber-400 flex items-center gap-2">
+                          <AlertTriangle className="h-4 w-4" />
+                          Упущенные возможности
+                        </h4>
+                        <ul className="space-y-2">
+                          {result.detailedAnalysis.missedOpportunities.map((item, i) => (
+                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <XCircle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  )}
+
+                  {result.detailedAnalysis && result.detailedAnalysis.recommendations.length > 0 && (
+                    <>
+                      <Separator />
+                      <div>
+                        <h4 className="text-sm font-semibold mb-3 text-green-600 dark:text-green-400 flex items-center gap-2">
+                          <Lightbulb className="h-4 w-4" />
+                          Рекомендации
+                        </h4>
+                        <ul className="space-y-2">
+                          {result.detailedAnalysis.recommendations.map((rec, i) => (
+                            <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-500/10 text-green-600 dark:text-green-400 text-xs font-bold shrink-0">{i + 1}</span>
+                              <span>{rec}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
 
               {isChatOpen && (
                 <Card>
