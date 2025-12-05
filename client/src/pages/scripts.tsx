@@ -67,6 +67,7 @@ export default function Scripts() {
   const [possibleObjections, setPossibleObjections] = useState("");
   
   const [feedbackText, setFeedbackText] = useState("");
+  const [editInstructions, setEditInstructions] = useState("");
   const [uploadedScript, setUploadedScript] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [changes, setChanges] = useState<string[]>([]);
@@ -107,6 +108,26 @@ export default function Scripts() {
     },
   });
 
+  const editMutation = useMutation({
+    mutationFn: async (data: { currentScript: string; instructions: string }) => {
+      const response = await apiRequest("POST", "/api/improve-script", {
+        currentScript: data.currentScript,
+        instructions: data.instructions,
+        mode: "edit",
+      });
+      return await response.json() as ScriptImprovementResponse;
+    },
+    onSuccess: (data) => {
+      setChanges(data.changes);
+      setEditInstructions("");
+      setShowFeedback(false);
+      toast({
+        title: "Изменения внесены",
+        description: `Внесено ${data.changes.length} изменений`,
+      });
+    },
+  });
+
   const handleGenerate = () => {
     if (selectedScenario) {
       scriptMutation.mutate(selectedScenario);
@@ -119,8 +140,16 @@ export default function Scripts() {
     }
   };
 
+  const handleEdit = () => {
+    const currentScript = scriptMutation.data || improveMutation.data?.improvedScript || editMutation.data?.improvedScript || (uploadedScript ? parseUploadedScript(uploadedScript) : null);
+    if (!currentScript || !editInstructions.trim()) return;
+    
+    const scriptText = formatScriptForImprovement(currentScript);
+    editMutation.mutate({ currentScript: scriptText, instructions: editInstructions });
+  };
+
   const handleImprove = () => {
-    const currentScript = scriptMutation.data || (uploadedScript ? parseUploadedScript(uploadedScript) : null);
+    const currentScript = scriptMutation.data || improveMutation.data?.improvedScript || editMutation.data?.improvedScript || (uploadedScript ? parseUploadedScript(uploadedScript) : null);
     if (!currentScript) return;
     
     const scriptText = formatScriptForImprovement(currentScript);
@@ -186,8 +215,8 @@ export default function Scripts() {
     }
   };
 
-  const result = improveMutation.data?.improvedScript || scriptMutation.data;
-  const isLoading = scriptMutation.isPending || improveMutation.isPending;
+  const result = editMutation.data?.improvedScript || improveMutation.data?.improvedScript || scriptMutation.data;
+  const isLoading = scriptMutation.isPending || improveMutation.isPending || editMutation.isPending;
 
   return (
     <div className="flex flex-col gap-8">
@@ -517,7 +546,7 @@ export default function Scripts() {
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base flex items-center gap-2">
                       <MessageCircle className="h-5 w-5 text-primary" />
-                      Улучшить скрипт
+                      Редактировать скрипт
                     </CardTitle>
                     {showFeedback ? (
                       <ChevronUp className="h-5 w-5" />
@@ -526,33 +555,33 @@ export default function Scripts() {
                     )}
                   </div>
                   <CardDescription>
-                    Оставьте обратную связь, и AI улучшит скрипт
+                    Укажите что добавить, удалить или изменить — AI внесёт только эти правки
                   </CardDescription>
                 </CardHeader>
                 {showFeedback && (
                   <CardContent className="space-y-4">
                     <Textarea
-                      placeholder="Например: Добавь больше работы с возражениями 'у нас нет бюджета'. Сделай вступление более дружелюбным. Добавь закрытие на встречу..."
-                      value={feedbackText}
-                      onChange={(e) => setFeedbackText(e.target.value)}
-                      className="min-h-24"
-                      data-testid="script-feedback-input"
+                      placeholder="Напишите что нужно изменить:&#10;&#10;• ДОБАВИТЬ: новый шаг работы с возражением 'нет бюджета'&#10;• ИЗМЕНИТЬ: сделай приветствие более дружелюбным&#10;• УДАЛИТЬ: убери шаг 3 про презентацию компании"
+                      value={editInstructions}
+                      onChange={(e) => setEditInstructions(e.target.value)}
+                      className="min-h-32"
+                      data-testid="script-edit-input"
                     />
                     <Button
-                      onClick={handleImprove}
-                      disabled={improveMutation.isPending}
+                      onClick={handleEdit}
+                      disabled={editMutation.isPending || !editInstructions.trim()}
                       className="w-full"
-                      data-testid="improve-script-button"
+                      data-testid="edit-script-button"
                     >
-                      {improveMutation.isPending ? (
+                      {editMutation.isPending ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Улучшаем...
+                          Вносим изменения...
                         </>
                       ) : (
                         <>
-                          <RefreshCw className="mr-2 h-4 w-4" />
-                          Улучшить скрипт
+                          <Sparkles className="mr-2 h-4 w-4" />
+                          Внести изменения
                         </>
                       )}
                     </Button>

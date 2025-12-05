@@ -95,7 +95,8 @@ export interface ScriptResult {
 export const scriptImprovementRequestSchema = z.object({
   currentScript: z.string().min(1, "Current script is required"),
   feedback: z.string().optional(),
-  mode: z.enum(["improve", "feedback"]),
+  instructions: z.string().optional(),
+  mode: z.enum(["improve", "feedback", "edit"]),
 });
 
 export type ScriptImprovementRequest = z.infer<typeof scriptImprovementRequestSchema>;

@@ -755,7 +755,6 @@ export default function CallQuality() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <ScrollArea className="max-h-[60vh] pr-4">
                     <div className="space-y-6">
                       <p className="text-muted-foreground" data-testid="analysis-feedback">
                         {result.feedback}
@@ -898,7 +897,6 @@ export default function CallQuality() {
                     </>
                   )}
                     </div>
-                  </ScrollArea>
                 </CardContent>
               </Card>
 

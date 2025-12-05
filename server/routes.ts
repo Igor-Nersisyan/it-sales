@@ -351,13 +351,24 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
       }
 
-      const { currentScript, feedback } = parsed.data;
+      const { currentScript, feedback, instructions, mode } = parsed.data;
+
+      let systemPrompt: string;
+      let userPrompt: string;
+
+      if (mode === "edit" && instructions) {
+        systemPrompt = PROMPTS.scriptTargetedEdit.system;
+        userPrompt = PROMPTS.scriptTargetedEdit.user(currentScript, instructions);
+      } else {
+        systemPrompt = PROMPTS.scriptImprovement.system;
+        userPrompt = PROMPTS.scriptImprovement.user(currentScript, feedback);
+      }
 
       const response = await openai.chat.completions.create({
         model: "gpt-4.1",
         messages: [
-          { role: "system", content: PROMPTS.scriptImprovement.system },
-          { role: "user", content: PROMPTS.scriptImprovement.user(currentScript, feedback) },
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
         ],
         max_completion_tokens: 3000,
       });
