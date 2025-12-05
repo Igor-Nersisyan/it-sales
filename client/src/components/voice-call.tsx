@@ -47,9 +47,10 @@ interface VoiceCallProps {
   level: Level;
   isOpen: boolean;
   onClose: () => void;
+  onCallComplete?: (duration: string) => void;
 }
 
-export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
+export function VoiceCall({ level, isOpen, onClose, onCallComplete }: VoiceCallProps) {
   const [micMuted, setMicMuted] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [duration, setDuration] = useState("00:00");
@@ -57,6 +58,8 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
   const [isLoading, setIsLoading] = useState(false);
   const timerRef = useRef<NodeJS.Timeout>();
   const mountedRef = useRef(true);
+  const wasConnectedRef = useRef(false);
+  const lastDurationRef = useRef("00:00");
 
   const conversation = useConversation({
     onConnect: () => {
@@ -66,12 +69,21 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
       setStartTime(Date.now());
       setError(null);
       setIsLoading(false);
+      wasConnectedRef.current = true;
     },
     onDisconnect: () => {
       console.log("Voice call disconnected");
       if (!mountedRef.current) return;
       setSessionState("idle");
       setEndSessionFn(null);
+      
+      if (wasConnectedRef.current && lastDurationRef.current !== "00:00" && onCallComplete) {
+        const finalDuration = lastDurationRef.current;
+        wasConnectedRef.current = false;
+        lastDurationRef.current = "00:00";
+        onCallComplete(finalDuration);
+        onClose();
+      }
     },
     onError: (error) => {
       console.error("Voice call error:", error);
@@ -166,7 +178,9 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
       const mins = Math.floor(elapsed / 60);
       const secs = elapsed % 60;
-      setDuration(`${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`);
+      const newDuration = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      setDuration(newDuration);
+      lastDurationRef.current = newDuration;
     }, 1000);
 
     return () => {
@@ -184,6 +198,12 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
   }, []);
 
   const handleEndCall = async () => {
+    const finalDuration = lastDurationRef.current;
+    const hadConnection = wasConnectedRef.current;
+    
+    wasConnectedRef.current = false;
+    lastDurationRef.current = "00:00";
+    
     try {
       if (timerRef.current) clearInterval(timerRef.current);
       setStartTime(null);
@@ -195,6 +215,9 @@ export function VoiceCall({ level, isOpen, onClose }: VoiceCallProps) {
       console.error("Error ending call:", err);
     } finally {
       onClose();
+      if (hadConnection && finalDuration !== "00:00" && onCallComplete) {
+        onCallComplete(finalDuration);
+      }
     }
   };
 

@@ -100,6 +100,8 @@ export default function Trainer() {
   const [isVoiceCallOpen, setIsVoiceCallOpen] = useState(false);
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<TrainingAnalysisResult | null>(null);
+  const [showVoiceCallComplete, setShowVoiceCallComplete] = useState(false);
+  const [voiceCallDuration, setVoiceCallDuration] = useState<string | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -166,6 +168,11 @@ export default function Trainer() {
     }
   };
 
+  const handleVoiceCallComplete = (duration: string) => {
+    setVoiceCallDuration(duration);
+    setShowVoiceCallComplete(true);
+  };
+
   const handleReset = () => {
     setSelectedLevel(null);
     setMessages([]);
@@ -173,6 +180,8 @@ export default function Trainer() {
     setLastErrors([]);
     setIsVoiceCallOpen(false);
     setShowAnalysis(false);
+    setShowVoiceCallComplete(false);
+    setVoiceCallDuration(null);
     setAnalysisResult(null);
   };
 
@@ -413,6 +422,127 @@ export default function Trainer() {
             );
           })}
         </div>
+      </div>
+    );
+  }
+
+  if (showVoiceCallComplete && selectedLevel && selectedManager) {
+    const levelData = LEVELS[selectedLevel];
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Голосовой звонок завершён</h1>
+            <p className="text-muted-foreground mt-1">
+              {selectedManager.name} — {levelData.title}
+            </p>
+          </div>
+          <Button onClick={handleReset} variant="outline" data-testid="button-new-training">
+            Новая тренировка
+          </Button>
+        </div>
+
+        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+          <CardContent className="p-8">
+            <div className="flex flex-col items-center text-center space-y-6">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
+                <Phone className="h-10 w-10 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold mb-2">Отличная работа!</h2>
+                <p className="text-muted-foreground max-w-md">
+                  Вы провели тренировочный звонок с {levelData.role} из компании "{levelData.company}".
+                </p>
+              </div>
+              {voiceCallDuration && (
+                <div className="flex items-center gap-2 text-lg">
+                  <Badge variant="outline" className="text-lg px-4 py-2">
+                    Длительность: {voiceCallDuration}
+                  </Badge>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                <CheckCircle2 className="h-5 w-5" />
+                Рекомендации после звонка
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3">
+                <li className="text-sm text-muted-foreground flex items-start gap-3">
+                  <Volume2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                  <span>Прослушайте запись звонка (если доступна) и отметьте удачные моменты</span>
+                </li>
+                <li className="text-sm text-muted-foreground flex items-start gap-3">
+                  <MessageSquare className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                  <span>Обратите внимание на ваши паузы и темп речи — были ли они естественными?</span>
+                </li>
+                <li className="text-sm text-muted-foreground flex items-start gap-3">
+                  <Target className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                  <span>Записали ли вы контактные данные и договорённости с клиентом?</span>
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                <Lightbulb className="h-5 w-5" />
+                На что обратить внимание
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3">
+                <li className="text-sm text-muted-foreground flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                  <span>Уточняющие вопросы: задавали ли вы открытые вопросы для выявления потребностей?</span>
+                </li>
+                <li className="text-sm text-muted-foreground flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                  <span>Работа с возражениями: удалось ли вам отработать сомнения клиента?</span>
+                </li>
+                <li className="text-sm text-muted-foreground flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                  <span>Закрытие: предложили ли вы конкретный следующий шаг?</span>
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-primary" />
+              Следующие шаги
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={handleReset} data-testid="button-try-again">
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Попробовать снова
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setShowVoiceCallComplete(false);
+                  setSelectedLevel(null);
+                }}
+                data-testid="button-choose-level"
+              >
+                Выбрать другой уровень
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -749,6 +879,7 @@ export default function Trainer() {
           level={selectedLevel}
           isOpen={isVoiceCallOpen}
           onClose={() => setIsVoiceCallOpen(false)}
+          onCallComplete={handleVoiceCallComplete}
         />
       )}
     </div>
