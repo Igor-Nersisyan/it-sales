@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,9 +20,15 @@ import {
   AlertCircle,
   Target,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Upload,
+  FileText,
+  X,
+  Sparkles,
+  RefreshCw,
+  MessageCircle
 } from "lucide-react";
-import type { ScriptResult } from "@shared/schema";
+import type { ScriptResult, ScriptImprovementResponse } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
 type ScenarioType = "cold_call" | "inbound_lead" | "lost_client";
@@ -53,11 +59,19 @@ export default function Scripts() {
   const [selectedScenario, setSelectedScenario] = useState<ScenarioType | null>(null);
   const [copiedStep, setCopiedStep] = useState<number | null>(null);
   const [showContext, setShowContext] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
   
-  // Personalization fields
   const [companyDescription, setCompanyDescription] = useState("");
   const [keyUSPs, setKeyUSPs] = useState("");
   const [possibleObjections, setPossibleObjections] = useState("");
+  
+  const [feedbackText, setFeedbackText] = useState("");
+  const [uploadedScript, setUploadedScript] = useState("");
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [changes, setChanges] = useState<string[]>([]);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const scriptMutation = useMutation({
     mutationFn: async (scenarioType: ScenarioType) => {
@@ -69,11 +83,82 @@ export default function Scripts() {
       });
       return await response.json() as ScriptResult;
     },
+    onSuccess: () => {
+      setChanges([]);
+    },
+  });
+
+  const improveMutation = useMutation({
+    mutationFn: async (data: { currentScript: string; feedback?: string }) => {
+      const response = await apiRequest("POST", "/api/improve-script", {
+        currentScript: data.currentScript,
+        feedback: data.feedback,
+        mode: "improve",
+      });
+      return await response.json() as ScriptImprovementResponse;
+    },
+    onSuccess: (data) => {
+      setChanges(data.changes);
+      setFeedbackText("");
+      toast({
+        title: "Скрипт улучшен",
+        description: `Внесено ${data.changes.length} изменений`,
+      });
+    },
   });
 
   const handleGenerate = () => {
     if (selectedScenario) {
       scriptMutation.mutate(selectedScenario);
+    }
+  };
+
+  const handleImprove = () => {
+    const currentScript = scriptMutation.data || (uploadedScript ? parseUploadedScript(uploadedScript) : null);
+    if (!currentScript) return;
+    
+    const scriptText = formatScriptForImprovement(currentScript);
+    improveMutation.mutate({ currentScript: scriptText, feedback: feedbackText || undefined });
+  };
+
+  const formatScriptForImprovement = (script: ScriptResult): string => {
+    let text = `Сценарий: ${script.scenarioTitle}\nЦель: ${script.objective}\n\n`;
+    script.steps.forEach(step => {
+      text += `Шаг ${step.step}: ${step.title}\n`;
+      text += `Скрипт: ${step.script}\n`;
+      text += `Советы: ${step.tips}\n\n`;
+    });
+    return text;
+  };
+
+  const parseUploadedScript = (text: string): ScriptResult | null => {
+    return {
+      scenarioTitle: "Загруженный скрипт",
+      objective: "Улучшение существующего скрипта",
+      steps: [{ step: 1, title: "Содержимое", script: text, tips: "" }],
+    };
+  };
+
+  const handleFileUpload = (file: File) => {
+    if (file.type.startsWith("text/") || file.name.endsWith(".txt")) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target?.result as string;
+        setUploadedScript(content);
+        setUploadedFileName(file.name);
+        setShowUpload(false);
+        toast({
+          title: "Файл загружен",
+          description: `Скрипт из ${file.name} готов к улучшению`,
+        });
+      };
+      reader.readAsText(file);
+    } else {
+      toast({
+        title: "Неподдерживаемый формат",
+        description: "Загрузите текстовый файл (.txt)",
+        variant: "destructive",
+      });
     }
   };
 
@@ -87,7 +172,16 @@ export default function Scripts() {
     setTimeout(() => setCopiedStep(null), 2000);
   };
 
-  const result = scriptMutation.data;
+  const clearUploadedScript = () => {
+    setUploadedScript("");
+    setUploadedFileName(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const result = improveMutation.data?.improvedScript || scriptMutation.data;
+  const isLoading = scriptMutation.isPending || improveMutation.isPending;
 
   return (
     <div className="flex flex-col gap-8">
@@ -96,7 +190,7 @@ export default function Scripts() {
           Генератор скриптов
         </h1>
         <p className="text-muted-foreground mt-2">
-          Создайте пошаговый скрипт для любого сценария продаж
+          Создайте пошаговый скрипт для любого сценария продаж или улучшите существующий
         </p>
       </div>
 
@@ -116,7 +210,10 @@ export default function Scripts() {
                 return (
                   <div
                     key={scenario.type}
-                    onClick={() => setSelectedScenario(scenario.type)}
+                    onClick={() => {
+                      setSelectedScenario(scenario.type);
+                      clearUploadedScript();
+                    }}
                     className={`
                       p-4 rounded-lg border-2 cursor-pointer transition-all
                       ${isSelected 
@@ -203,9 +300,80 @@ export default function Scripts() {
             )}
           </Card>
 
+          <Card>
+            <CardHeader className="pb-3 cursor-pointer" onClick={() => setShowUpload(!showUpload)}>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Upload className="h-5 w-5" />
+                  Загрузить скрипт
+                </CardTitle>
+                {showUpload ? (
+                  <ChevronUp className="h-5 w-5" />
+                ) : (
+                  <ChevronDown className="h-5 w-5" />
+                )}
+              </div>
+              <CardDescription>
+                Загрузите существующий скрипт для улучшения
+              </CardDescription>
+            </CardHeader>
+            {showUpload && (
+              <CardContent className="space-y-4">
+                <div
+                  className="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors relative"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".txt,text/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleFileUpload(file);
+                    }}
+                    className="hidden"
+                    data-testid="script-file-input"
+                  />
+                  <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                  <p className="text-sm font-medium">Нажмите для загрузки</p>
+                  <p className="text-xs text-muted-foreground">TXT файлы</p>
+                </div>
+                
+                {uploadedFileName && (
+                  <div className="flex items-center justify-between gap-2 p-3 rounded-lg bg-muted">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <span className="text-sm font-medium truncate">{uploadedFileName}</span>
+                    </div>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={clearUploadedScript}
+                      className="h-7 w-7 shrink-0"
+                      data-testid="clear-uploaded-script"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+
+                <Textarea
+                  placeholder="Или вставьте текст скрипта здесь..."
+                  value={uploadedScript}
+                  onChange={(e) => {
+                    setUploadedScript(e.target.value);
+                    setSelectedScenario(null);
+                  }}
+                  className="min-h-32 text-sm"
+                  data-testid="script-paste-area"
+                />
+              </CardContent>
+            )}
+          </Card>
+
           <Button
             onClick={handleGenerate}
-            disabled={!selectedScenario || scriptMutation.isPending}
+            disabled={(!selectedScenario && !uploadedScript) || isLoading}
             className="w-full h-12"
             data-testid="generate-script-button"
           >
@@ -217,20 +385,22 @@ export default function Scripts() {
             ) : (
               <>
                 <MessageSquareText className="mr-2 h-4 w-4" />
-                Создать скрипт
+                {uploadedScript ? "Улучшить загруженный скрипт" : "Создать скрипт"}
               </>
             )}
           </Button>
         </div>
 
         <div className="lg:col-span-2">
-          {scriptMutation.isPending && (
+          {isLoading && (
             <Card>
               <CardContent className="p-12">
                 <div className="flex flex-col items-center gap-4">
                   <Loader2 className="h-10 w-10 animate-spin text-primary" />
                   <div className="text-center">
-                    <p className="font-medium">Генерируем скрипт</p>
+                    <p className="font-medium">
+                      {improveMutation.isPending ? "Улучшаем скрипт" : "Генерируем скрипт"}
+                    </p>
                     <p className="text-sm text-muted-foreground">AI создаёт пошаговый алгоритм...</p>
                   </div>
                 </div>
@@ -238,7 +408,7 @@ export default function Scripts() {
             </Card>
           )}
 
-          {scriptMutation.isError && (
+          {(scriptMutation.isError || improveMutation.isError) && (
             <Card className="border-destructive">
               <CardContent className="p-6">
                 <div className="flex items-center gap-3 text-destructive">
@@ -249,71 +419,144 @@ export default function Scripts() {
             </Card>
           )}
 
-          {result && (
-            <Card className="flex flex-col h-screen">
-              <CardHeader>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <CardTitle className="text-xl" data-testid="script-title">
-                      {result.scenarioTitle}
+          {result && !isLoading && (
+            <div className="space-y-4">
+              {changes.length > 0 && (
+                <Card className="border-green-200 dark:border-green-900 bg-green-50/50 dark:bg-green-950/20">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2 text-green-700 dark:text-green-400">
+                      <Sparkles className="h-5 w-5" />
+                      Внесённые улучшения
                     </CardTitle>
-                    <CardDescription className="flex items-center gap-2 mt-2">
-                      <Target className="h-4 w-4" />
-                      {result.objective}
-                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-2">
+                      {changes.map((change, i) => (
+                        <li key={i} className="text-sm text-green-700 dark:text-green-300 flex items-start gap-2">
+                          <Check className="h-4 w-4 mt-0.5 shrink-0" />
+                          <span>{change}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="flex flex-col">
+                <CardHeader>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <CardTitle className="text-xl" data-testid="script-title">
+                        {result.scenarioTitle}
+                      </CardTitle>
+                      <CardDescription className="flex items-center gap-2 mt-2">
+                        <Target className="h-4 w-4" />
+                        {result.objective}
+                      </CardDescription>
+                    </div>
                   </div>
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-hidden">
-                <ScrollArea className="h-full pr-4">
-                  <div className="space-y-4" data-testid="script-steps">
-                    {result.steps.map((step, index) => (
-                      <Card key={index} className="overflow-hidden">
-                        <CardHeader className="pb-3 bg-muted/30">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">
-                                {step.step}
+                </CardHeader>
+                <CardContent className="flex-1">
+                  <ScrollArea className="h-[400px] pr-4">
+                    <div className="space-y-4" data-testid="script-steps">
+                      {result.steps.map((step, index) => (
+                        <Card key={index} className="overflow-hidden">
+                          <CardHeader className="pb-3 bg-muted/30">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">
+                                  {step.step}
+                                </div>
+                                <CardTitle className="text-base">{step.title}</CardTitle>
                               </div>
-                              <CardTitle className="text-base">{step.title}</CardTitle>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => copyStep(index, step.script)}
+                                data-testid={`copy-step-${index}`}
+                              >
+                                {copiedStep === index ? (
+                                  <Check className="h-4 w-4 text-green-500" />
+                                ) : (
+                                  <Copy className="h-4 w-4" />
+                                )}
+                              </Button>
                             </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => copyStep(index, step.script)}
-                              data-testid={`copy-step-${index}`}
-                            >
-                              {copiedStep === index ? (
-                                <Check className="h-4 w-4 text-green-500" />
-                              ) : (
-                                <Copy className="h-4 w-4" />
-                              )}
-                            </Button>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="pt-4 space-y-4">
-                          <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-2">Что говорить:</p>
-                            <p className="text-sm leading-relaxed bg-muted/50 p-3 rounded-lg">
-                              {step.script}
-                            </p>
-                          </div>
-                          <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900">
-                            <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-                            <p className="text-sm text-amber-800 dark:text-amber-200">
-                              {step.tips}
-                            </p>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+                          </CardHeader>
+                          <CardContent className="pt-4 space-y-4">
+                            <div>
+                              <p className="text-sm font-medium text-muted-foreground mb-2">Что говорить:</p>
+                              <p className="text-sm leading-relaxed bg-muted/50 p-3 rounded-lg">
+                                {step.script}
+                              </p>
+                            </div>
+                            {step.tips && (
+                              <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900">
+                                <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                                <p className="text-sm text-amber-800 dark:text-amber-200">
+                                  {step.tips}
+                                </p>
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3 cursor-pointer" onClick={() => setShowFeedback(!showFeedback)}>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <MessageCircle className="h-5 w-5 text-primary" />
+                      Улучшить скрипт
+                    </CardTitle>
+                    {showFeedback ? (
+                      <ChevronUp className="h-5 w-5" />
+                    ) : (
+                      <ChevronDown className="h-5 w-5" />
+                    )}
                   </div>
-                </ScrollArea>
-              </CardContent>
-            </Card>
+                  <CardDescription>
+                    Оставьте обратную связь, и AI улучшит скрипт
+                  </CardDescription>
+                </CardHeader>
+                {showFeedback && (
+                  <CardContent className="space-y-4">
+                    <Textarea
+                      placeholder="Например: Добавь больше работы с возражениями 'у нас нет бюджета'. Сделай вступление более дружелюбным. Добавь закрытие на встречу..."
+                      value={feedbackText}
+                      onChange={(e) => setFeedbackText(e.target.value)}
+                      className="min-h-24"
+                      data-testid="script-feedback-input"
+                    />
+                    <Button
+                      onClick={handleImprove}
+                      disabled={improveMutation.isPending}
+                      className="w-full"
+                      data-testid="improve-script-button"
+                    >
+                      {improveMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Улучшаем...
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="mr-2 h-4 w-4" />
+                          Улучшить скрипт
+                        </>
+                      )}
+                    </Button>
+                  </CardContent>
+                )}
+              </Card>
+            </div>
           )}
 
-          {!result && !scriptMutation.isPending && !scriptMutation.isError && (
+          {!result && !isLoading && !scriptMutation.isError && !improveMutation.isError && (
             <Card className="border-dashed h-full min-h-[400px]">
               <CardContent className="h-full flex items-center justify-center p-12">
                 <div className="flex flex-col items-center gap-3 text-center">
@@ -323,7 +566,7 @@ export default function Scripts() {
                   <div>
                     <p className="font-medium text-lg">Скрипт продаж</p>
                     <p className="text-sm text-muted-foreground max-w-sm">
-                      Выберите сценарий слева и нажмите кнопку для генерации пошагового скрипта
+                      Выберите сценарий слева или загрузите существующий скрипт для улучшения
                     </p>
                   </div>
                 </div>

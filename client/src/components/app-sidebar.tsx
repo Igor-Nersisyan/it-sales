@@ -16,7 +16,8 @@ import {
   FileText, 
   MessageSquareText, 
   GraduationCap,
-  Server
+  Server,
+  BarChart3
 } from "lucide-react";
 
 const menuItems = [
@@ -43,6 +44,12 @@ const menuItems = [
     description: "Тренировка менеджера",
     url: "/trainer",
     icon: GraduationCap,
+  },
+  {
+    title: "Дашборд РОП",
+    description: "Аналитика тренировок",
+    url: "/rop",
+    icon: BarChart3,
   },
 ];
 

@@ -11,6 +11,7 @@ import CallQuality from "@/pages/call-quality";
 import Proposals from "@/pages/proposals";
 import Scripts from "@/pages/scripts";
 import Trainer from "@/pages/trainer";
+import RopDashboard from "@/pages/rop-dashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/proposals" component={Proposals} />
       <Route path="/scripts" component={Scripts} />
       <Route path="/trainer" component={Trainer} />
+      <Route path="/rop" component={RopDashboard} />
       <Route component={NotFound} />
     </Switch>
   );

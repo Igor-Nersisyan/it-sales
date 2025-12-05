@@ -1,13 +1,16 @@
 import { useState, useRef, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 import { VoiceCall } from "@/components/voice-call";
 import { 
   Send, 
@@ -20,9 +23,19 @@ import {
   ChevronRight,
   AlertTriangle,
   Lightbulb,
-  Phone
+  Phone,
+  UserPlus,
+  Users,
+  Award,
+  TrendingUp,
+  Target,
+  CheckCircle2,
+  Volume2,
+  BarChart3,
+  Play
 } from "lucide-react";
-import type { ChatMessage, ChatResponse } from "@shared/schema";
+import type { ChatMessage, ChatResponse, Manager, TrainingAnalysisResult } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 type Level = "level1" | "level2" | "level3" | "level4";
 
@@ -38,7 +51,7 @@ const LEVELS: Record<Level, {
     title: "Руководитель отдела маркетинга",
     role: "БрендМастер",
     company: "Маркетинговая компания",
-    difficulty: "🟢 Легко",
+    difficulty: "Легко",
     tip: "Открытый к общению, заинтересован в инновациях. Фокусируйтесь на выгодах, не на цене. Это ваша разминка перед сложными клиентами.",
     color: "border-green-200 dark:border-green-900",
   },
@@ -46,7 +59,7 @@ const LEVELS: Record<Level, {
     title: "Финансовый директор",
     role: "СтальПром",
     company: "Завод по производству стали",
-    difficulty: "🟡 Средний",
+    difficulty: "Средний",
     tip: "Занятой человек, уже есть сисадмин. Нужно чётко показать ROI. Возражения? Отрабатывайте их спокойно и аргументированно.",
     color: "border-yellow-200 dark:border-yellow-900",
   },
@@ -54,7 +67,7 @@ const LEVELS: Record<Level, {
     title: "Директор по закупкам",
     role: "ПроизвЛабиринт",
     company: "Производственная компания",
-    difficulty: "🔴 Сложный",
+    difficulty: "Сложный",
     tip: "Перфекционист, требует доказательства. Будет критиковать всё, не верит словам. Нужны кейсы, факты и цифры. Настойчивость без агрессии.",
     color: "border-red-200 dark:border-red-900",
   },
@@ -62,24 +75,72 @@ const LEVELS: Record<Level, {
     title: "Генеральный директор",
     role: "ТехноВласть",
     company: "Технологическая корпорация",
-    difficulty: "💀 Эксперт",
+    difficulty: "Эксперт",
     tip: "Супер-занятой. Покажите его в первые 10 секунд, почему это для него. Эго—важнейший фактор. Требует уважения и реальных данных. Это вызов!",
     color: "border-purple-200 dark:border-purple-900",
   },
 };
 
+const SKILL_NAMES: Record<string, string> = {
+  greeting: "Приветствие",
+  needsIdentification: "Выявление потребностей",
+  objectionHandling: "Работа с возражениями",
+  valueProposition: "Презентация ценности",
+  closing: "Закрытие сделки",
+};
+
 export default function Trainer() {
+  const { toast } = useToast();
   const [selectedLevel, setSelectedLevel] = useState<Level | null>(null);
+  const [selectedManager, setSelectedManager] = useState<Manager | null>(null);
+  const [newManagerName, setNewManagerName] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [lastErrors, setLastErrors] = useState<any[]>([]);
   const [isVoiceCallOpen, setIsVoiceCallOpen] = useState(false);
+  const [showAnalysis, setShowAnalysis] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<TrainingAnalysisResult | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const managersQuery = useQuery({
+    queryKey: ["/api/managers"],
+  });
+
+  const createManagerMutation = useMutation({
+    mutationFn: async (name: string) => {
+      const response = await apiRequest("POST", "/api/managers", { name });
+      return await response.json() as Manager;
+    },
+    onSuccess: (manager) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/managers"] });
+      setSelectedManager(manager);
+      setNewManagerName("");
+      toast({
+        title: "Менеджер добавлен",
+        description: `${manager.name} добавлен в систему`,
+      });
+    },
+  });
+
+  const analysisMutation = useMutation({
+    mutationFn: async (data: { messages: ChatMessage[]; level: Level; managerName: string }) => {
+      const response = await apiRequest("POST", "/api/training-analysis", data);
+      return await response.json() as TrainingAnalysisResult;
+    },
+    onSuccess: (data) => {
+      setAnalysisResult(data);
+      setShowAnalysis(true);
+    },
+  });
+
   const chatMutation = useMutation({
     mutationFn: async (allMessages: ChatMessage[]) => {
-      const response = await apiRequest("POST", "/api/chat", { messages: allMessages, level: selectedLevel });
+      const response = await apiRequest("POST", "/api/chat", { 
+        messages: allMessages, 
+        level: selectedLevel,
+        managerName: selectedManager?.name,
+      });
       return await response.json() as ChatResponse;
     },
     onSuccess: (data) => {
@@ -111,11 +172,42 @@ export default function Trainer() {
     setInput("");
     setLastErrors([]);
     setIsVoiceCallOpen(false);
+    setShowAnalysis(false);
+    setAnalysisResult(null);
+  };
+
+  const handleBackToManagers = () => {
+    handleReset();
+    setSelectedManager(null);
+  };
+
+  const handleEndSession = () => {
+    if (selectedLevel && selectedManager && messages.length >= 4) {
+      analysisMutation.mutate({
+        messages,
+        level: selectedLevel,
+        managerName: selectedManager.name,
+      });
+    } else {
+      toast({
+        title: "Недостаточно сообщений",
+        description: "Проведите более длинный диалог для анализа",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleCreateManager = () => {
+    if (newManagerName.trim()) {
+      createManagerMutation.mutate(newManagerName.trim());
+    }
   };
 
   const startLevel = (level: Level) => {
     setIsVoiceCallOpen(false);
     setSelectedLevel(level);
+    setShowAnalysis(false);
+    setAnalysisResult(null);
     setMessages([
       {
         role: "assistant",
@@ -141,7 +233,9 @@ export default function Trainer() {
     }
   }, [messages]);
 
-  if (!selectedLevel) {
+  const managers = (managersQuery.data as Manager[]) || [];
+
+  if (!selectedManager) {
     return (
       <div className="flex flex-col h-[calc(100vh-8rem)]">
         <div className="mb-8">
@@ -149,8 +243,138 @@ export default function Trainer() {
             Тренажёр менеджера
           </h1>
           <p className="text-muted-foreground mt-2">
-            Отработайте навыки продаж на разных уровнях сложности. Каждый уровень — новый ЛПР с собственным стилем переговоров.
+            Выберите менеджера для тренировки или добавьте нового
           </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Менеджеры
+              </CardTitle>
+              <CardDescription>
+                Выберите менеджера для начала тренировки
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {managersQuery.isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : managers.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <User className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                  <p>Нет менеджеров</p>
+                  <p className="text-sm">Добавьте первого менеджера справа</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {managers.map((manager) => (
+                    <div
+                      key={manager.id}
+                      onClick={() => setSelectedManager(manager)}
+                      className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover-elevate transition-all"
+                      data-testid={`manager-${manager.id}`}
+                    >
+                      <Avatar>
+                        <AvatarFallback className="bg-primary/10 text-primary">
+                          {manager.name.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <p className="font-medium">{manager.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Добавлен {new Date(manager.createdAt).toLocaleDateString("ru-RU")}
+                        </p>
+                      </div>
+                      <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UserPlus className="h-5 w-5" />
+                Новый менеджер
+              </CardTitle>
+              <CardDescription>
+                Добавьте менеджера для отслеживания прогресса
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Имя менеджера"
+                  value={newManagerName}
+                  onChange={(e) => setNewManagerName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleCreateManager()}
+                  data-testid="new-manager-input"
+                />
+                <Button
+                  onClick={handleCreateManager}
+                  disabled={!newManagerName.trim() || createManagerMutation.isPending}
+                  data-testid="add-manager-button"
+                >
+                  {createManagerMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    "Добавить"
+                  )}
+                </Button>
+              </div>
+              
+              <div className="p-4 rounded-lg bg-muted/50 border">
+                <div className="flex items-start gap-3">
+                  <Award className="h-5 w-5 text-primary mt-0.5" />
+                  <div className="text-sm">
+                    <p className="font-medium mb-1">Отслеживание прогресса</p>
+                    <p className="text-muted-foreground">
+                      Результаты тренировок каждого менеджера сохраняются для анализа в дашборде РОП
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (!selectedLevel) {
+    return (
+      <div className="flex flex-col h-[calc(100vh-8rem)]">
+        <div className="mb-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleBackToManagers}
+            className="mb-4"
+            data-testid="button-back-to-managers"
+          >
+            ← Назад к списку менеджеров
+          </Button>
+          <div className="flex items-center gap-3">
+            <Avatar className="h-12 w-12">
+              <AvatarFallback className="bg-primary text-primary-foreground text-lg">
+                {selectedManager.name.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">
+                Тренировка: {selectedManager.name}
+              </h1>
+              <p className="text-muted-foreground mt-1">
+                Выберите уровень сложности для тренировки
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -164,7 +388,7 @@ export default function Trainer() {
                 data-testid={`level-card-${level}`}
               >
                 <CardHeader>
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="flex-1">
                       <CardTitle className="text-lg">{levelData.title}</CardTitle>
                       <CardDescription className="mt-1">
@@ -181,8 +405,8 @@ export default function Trainer() {
                     {levelData.tip}
                   </p>
                   <div className="flex items-center gap-2 text-primary text-sm font-medium">
-                    <span>Начать</span>
-                    <ChevronRight className="h-4 w-4" />
+                    <Play className="h-4 w-4" />
+                    <span>Начать тренировку</span>
                   </div>
                 </CardContent>
               </Card>
@@ -193,12 +417,139 @@ export default function Trainer() {
     );
   }
 
+  if (showAnalysis && analysisResult) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Результаты тренировки</h1>
+            <p className="text-muted-foreground mt-1">
+              {selectedManager.name} — {LEVELS[selectedLevel].title}
+            </p>
+          </div>
+          <Button onClick={handleReset} variant="outline" data-testid="button-new-training">
+            Новая тренировка
+          </Button>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="lg:col-span-1">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <Award className="h-5 w-5 text-primary" />
+                Общая оценка
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-center">
+                <div className="relative">
+                  <div className="flex h-32 w-32 items-center justify-center rounded-full bg-primary/10">
+                    <span className="text-4xl font-bold text-primary">{analysisResult.overallScore}</span>
+                  </div>
+                  <div className="absolute -bottom-2 left-1/2 -translate-x-1/2">
+                    <Badge variant={analysisResult.overallScore >= 7 ? "default" : analysisResult.overallScore >= 5 ? "secondary" : "destructive"}>
+                      из 10
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+              <p className="text-center text-sm text-muted-foreground mt-6">
+                {analysisResult.summary}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-2">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Оценка навыков
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {Object.entries(analysisResult.skillScores).map(([skill, score]) => (
+                <div key={skill} className="space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <span>{SKILL_NAMES[skill] || skill}</span>
+                    <span className="font-medium">{score}/10</span>
+                  </div>
+                  <Progress value={score * 10} className="h-2" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                <TrendingUp className="h-5 w-5" />
+                Сильные стороны
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3">
+                {analysisResult.strengths.map((item, i) => (
+                  <li key={i} className="text-sm text-muted-foreground flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                <Target className="h-5 w-5" />
+                Области для улучшения
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3">
+                {analysisResult.areasToImprove.map((item, i) => (
+                  <li key={i} className="text-sm text-muted-foreground flex items-start gap-3">
+                    <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-primary" />
+              Рекомендации
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-3">
+              {analysisResult.recommendations.map((rec, i) => (
+                <li key={i} className="text-sm text-muted-foreground flex items-start gap-3">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">
+                    {i + 1}
+                  </div>
+                  <span>{rec}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   const levelData = LEVELS[selectedLevel];
 
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)]">
       <div className="mb-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
           <Button
             variant="ghost"
             size="sm"
@@ -207,7 +558,8 @@ export default function Trainer() {
           >
             ← Выбрать другой уровень
           </Button>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge variant="outline">{selectedManager.name}</Badge>
             <Button
               variant="outline"
               size="sm"
@@ -217,6 +569,26 @@ export default function Trainer() {
             >
               <Phone className="h-4 w-4" />
               {isVoiceCallOpen ? "В звонке" : "Позвонить"}
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleEndSession}
+              disabled={messages.length < 4 || analysisMutation.isPending}
+              data-testid="button-end-session"
+              className="gap-2"
+            >
+              {analysisMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Анализируем...
+                </>
+              ) : (
+                <>
+                  <Award className="h-4 w-4" />
+                  Завершить и получить анализ
+                </>
+              )}
             </Button>
             <Badge variant="secondary">{levelData.difficulty}</Badge>
           </div>
@@ -371,7 +743,6 @@ export default function Trainer() {
         </div>
       </div>
 
-      {/* Компонент голосового звонка */}
       {selectedLevel && (
         <VoiceCall
           key={selectedLevel}

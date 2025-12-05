@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
 import { 
   Upload, 
   FileText, 
@@ -21,13 +22,17 @@ import {
   Eraser,
   Maximize2,
   Minimize2,
-  Download
+  Download,
+  MessageCircle,
+  Send,
+  Sparkles,
+  Target,
+  Eye
 } from "lucide-react";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import type { CallAnalysisResult } from "@shared/schema";
+import type { CallAnalysisResult, AnalysisChatResponse } from "@shared/schema";
 
-// Speaker colors for visual distinction
 const SPEAKER_COLORS = [
   { name: "bg-blue-100 dark:bg-blue-950", text: "text-blue-900 dark:text-blue-100", border: "border-blue-300 dark:border-blue-700" },
   { name: "bg-purple-100 dark:bg-purple-950", text: "text-purple-900 dark:text-purple-100", border: "border-purple-300 dark:border-purple-700" },
@@ -50,12 +55,10 @@ function TranscriptDisplay({ transcript }: { transcript: string }) {
         continue;
       }
 
-      // Match speaker: text pattern
       const match = line.match(/^([^:]+):\s*(.*)$/);
       if (match) {
         const [, speaker, text] = match;
         
-        // Assign color to speaker if not seen before
         if (!speakerColors[speaker]) {
           speakerColors[speaker] = SPEAKER_COLORS[speakerColorIndex % SPEAKER_COLORS.length];
           speakerColorIndex++;
@@ -87,6 +90,11 @@ function TranscriptDisplay({ transcript }: { transcript: string }) {
   );
 }
 
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export default function CallQuality() {
   const [content, setContent] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
@@ -95,12 +103,41 @@ export default function CallQuality() {
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
+  const [showDetailedAnalysis, setShowDetailedAnalysis] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
 
   const analysisMutation = useMutation({
     mutationFn: async (data: { content: string; type: "text" | "audio" }) => {
       const response = await apiRequest("POST", "/api/analyze-call", data);
       return await response.json() as CallAnalysisResult;
+    },
+    onSuccess: () => {
+      setChatMessages([]);
+      setIsChatOpen(true);
+    },
+  });
+
+  const chatMutation = useMutation({
+    mutationFn: async (data: { question: string; transcript: string; analysisResult: CallAnalysisResult | undefined }) => {
+      const response = await apiRequest("POST", "/api/analysis-chat", {
+        question: data.question,
+        transcript: data.transcript,
+        analysisResult: data.analysisResult || null,
+      });
+      return await response.json() as AnalysisChatResponse;
+    },
+    onSuccess: (data) => {
+      setChatMessages(prev => [...prev, { role: "assistant", content: data.answer }]);
+      setTimeout(() => {
+        if (chatScrollRef.current) {
+          chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+        }
+      }, 100);
     },
   });
 
@@ -157,14 +194,12 @@ export default function CallQuality() {
       
       transcribeMutation.mutate(file, {
         onSuccess: (data) => {
-          // After transcription, identify speakers
           identifySpeakersMutation.mutate(data.transcription, {
             onSuccess: (identifiedData) => {
               setContent(identifiedData.transcript);
               setIsTranscribing(false);
             },
             onError: () => {
-              // If speaker identification fails, still use the original transcript
               setContent(data.transcription);
               setIsTranscribing(false);
             },
@@ -176,7 +211,7 @@ export default function CallQuality() {
         },
       });
     }
-  }, [transcribeMutation]);
+  }, [transcribeMutation, identifySpeakersMutation]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -201,6 +236,27 @@ export default function CallQuality() {
     }
   };
 
+  const handleSendChat = () => {
+    if (!chatInput.trim() || chatMutation.isPending || !content.trim() || !analysisMutation.data) return;
+    
+    const userMessage = chatInput.trim();
+    setChatMessages(prev => [...prev, { role: "user", content: userMessage }]);
+    setChatInput("");
+    
+    chatMutation.mutate({
+      question: userMessage,
+      transcript: content,
+      analysisResult: analysisMutation.data,
+    });
+  };
+
+  const handleChatKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSendChat();
+    }
+  };
+
   const toggleExpanded = (key: string) => {
     const newSet = new Set(expandedItems);
     if (newSet.has(key)) {
@@ -222,6 +278,8 @@ export default function CallQuality() {
   const clearContent = () => {
     setContent("");
     setFileName(null);
+    setChatMessages([]);
+    setIsChatOpen(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -313,11 +371,11 @@ export default function CallQuality() {
         <div style="font-size: 14px; line-height: 1.5;">
           <div style="margin-bottom: 16px;">
             <h3 style="font-size: 15px; font-weight: bold; color: #22c55e; margin-bottom: 8px;">Сильные стороны</h3>
-            ${result.strengths.map(s => `<div style="margin-bottom: 6px; margin-left: 12px;">• ${s}</div>`).join("")}
+            ${result.strengths.map(s => `<div style="margin-bottom: 6px; margin-left: 12px;">${s}</div>`).join("")}
           </div>
           <div>
             <h3 style="font-size: 15px; font-weight: bold; color: #ef4444; margin-bottom: 8px;">Рекомендации по улучшению</h3>
-            ${result.improvements.map(i => `<div style="margin-bottom: 6px; margin-left: 12px;">• ${i}</div>`).join("")}
+            ${result.improvements.map(i => `<div style="margin-bottom: 6px; margin-left: 12px;">${i}</div>`).join("")}
           </div>
         </div>
       `;
@@ -369,7 +427,7 @@ export default function CallQuality() {
     } catch (error) {
       console.error("PDF export error:", error);
     }
-  }, [result, content]);
+  }, [result, content, checklistItems]);
 
   if (isFullscreen) {
     return (
@@ -430,7 +488,6 @@ export default function CallQuality() {
     );
   }
 
-  // Transcript modal
   const transcriptModal = isTranscriptModalOpen && (
     <div className="fixed inset-0 z-50 bg-background flex flex-col">
       <div className="flex items-center justify-between p-4 border-b">
@@ -738,7 +795,168 @@ export default function CallQuality() {
                 </Card>
               </div>
 
-              <div className="flex justify-end">
+              {result.detailedAnalysis && (
+                <Card>
+                  <CardHeader className="pb-3 cursor-pointer" onClick={() => setShowDetailedAnalysis(!showDetailedAnalysis)}>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-2 text-primary">
+                        <Sparkles className="h-5 w-5 shrink-0" />
+                        Детальный анализ
+                      </CardTitle>
+                      <ChevronDown className={`h-5 w-5 transition-transform ${showDetailedAnalysis ? 'rotate-180' : ''}`} />
+                    </div>
+                  </CardHeader>
+                  {showDetailedAnalysis && (
+                    <CardContent className="space-y-4">
+                      <div>
+                        <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                          <MessageCircle className="h-4 w-4" /> Стиль общения
+                        </h4>
+                        <p className="text-sm text-muted-foreground">{result.detailedAnalysis.communicationStyle}</p>
+                      </div>
+                      <Separator />
+                      <div>
+                        <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                          <Eye className="h-4 w-4" /> Эмоциональный тон
+                        </h4>
+                        <p className="text-sm text-muted-foreground">{result.detailedAnalysis.emotionalTone}</p>
+                      </div>
+                      {result.detailedAnalysis.keyMoments.length > 0 && (
+                        <>
+                          <Separator />
+                          <div>
+                            <h4 className="text-sm font-semibold mb-2">Ключевые моменты</h4>
+                            <ul className="space-y-2">
+                              {result.detailedAnalysis.keyMoments.map((moment, i) => (
+                                <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <Target className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
+                                  <span>{moment}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </>
+                      )}
+                      {result.detailedAnalysis.missedOpportunities.length > 0 && (
+                        <>
+                          <Separator />
+                          <div>
+                            <h4 className="text-sm font-semibold mb-2 text-amber-600 dark:text-amber-400">Упущенные возможности</h4>
+                            <ul className="space-y-2">
+                              {result.detailedAnalysis.missedOpportunities.map((item, i) => (
+                                <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-500" />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </>
+                      )}
+                      {result.detailedAnalysis.recommendations.length > 0 && (
+                        <>
+                          <Separator />
+                          <div>
+                            <h4 className="text-sm font-semibold mb-2 text-green-600 dark:text-green-400">Рекомендации</h4>
+                            <ul className="space-y-2">
+                              {result.detailedAnalysis.recommendations.map((rec, i) => (
+                                <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                                  <Lightbulb className="h-4 w-4 mt-0.5 shrink-0 text-green-500" />
+                                  <span>{rec}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </>
+                      )}
+                    </CardContent>
+                  )}
+                </Card>
+              )}
+
+              {isChatOpen && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2">
+                      <MessageCircle className="h-5 w-5 text-primary" />
+                      Задать вопрос по анализу
+                    </CardTitle>
+                    <CardDescription>
+                      Спросите что угодно о звонке, и AI ответит на основе расшифровки
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <ScrollArea className="h-64 border rounded-lg p-4" ref={chatScrollRef}>
+                      {chatMessages.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
+                          <MessageCircle className="h-8 w-8 mb-2 opacity-50" />
+                          <p className="text-sm">Задайте вопрос о звонке</p>
+                          <p className="text-xs mt-1">Например: "Почему клиент возразил?" или "Что менеджер сделал хорошо?"</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {chatMessages.map((msg, i) => (
+                            <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                              <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
+                                msg.role === "user" 
+                                  ? "bg-primary text-primary-foreground" 
+                                  : "bg-muted"
+                              }`}>
+                                {msg.content}
+                              </div>
+                            </div>
+                          ))}
+                          {chatMutation.isPending && (
+                            <div className="flex justify-start">
+                              <div className="bg-muted rounded-lg px-3 py-2 flex items-center gap-2">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span className="text-sm text-muted-foreground">Думаю...</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </ScrollArea>
+                    {!analysisMutation.data && (
+                      <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        <span>Сначала проанализируйте звонок, чтобы задавать вопросы</span>
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder={analysisMutation.data ? "Например: Почему клиент сомневался?" : "Сначала запустите анализ..."}
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        onKeyDown={handleChatKeyDown}
+                        disabled={chatMutation.isPending || !analysisMutation.data}
+                        data-testid="analysis-chat-input"
+                      />
+                      <Button
+                        onClick={handleSendChat}
+                        disabled={!chatInput.trim() || chatMutation.isPending || !analysisMutation.data}
+                        size="icon"
+                        data-testid="send-chat-button"
+                      >
+                        <Send className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="flex justify-end gap-3">
+                {!isChatOpen && (
+                  <Button
+                    onClick={() => setIsChatOpen(true)}
+                    variant="outline"
+                    className="gap-2"
+                    data-testid="open-chat-button"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Задать вопрос по анализу
+                  </Button>
+                )}
                 <Button
                   onClick={exportToPdf}
                   size="lg"
