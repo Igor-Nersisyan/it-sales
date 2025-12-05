@@ -381,6 +381,41 @@ export default function CallQuality() {
       `;
       await addCanvasToPdf(await renderBlockToCanvas(strengthsImprovementsHtml, 600));
 
+      if (result.detailedAnalysis) {
+        const detailedHtml = `
+          <div style="font-size: 14px; line-height: 1.5;">
+            <h2 style="font-size: 16px; font-weight: bold; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 6px;">Детальный анализ</h2>
+            <div style="margin-bottom: 16px;">
+              <div style="font-weight: bold; margin-bottom: 4px; color: #3b82f6;">Стиль общения:</div>
+              <div style="color: #666;">${result.detailedAnalysis.communicationStyle}</div>
+            </div>
+            <div style="margin-bottom: 16px;">
+              <div style="font-weight: bold; margin-bottom: 4px; color: #8b5cf6;">Эмоциональный тон:</div>
+              <div style="color: #666;">${result.detailedAnalysis.emotionalTone}</div>
+            </div>
+            ${result.detailedAnalysis.keyMoments.length > 0 ? `
+              <div style="margin-bottom: 16px;">
+                <div style="font-weight: bold; margin-bottom: 8px; color: #0ea5e9;">Ключевые моменты:</div>
+                ${result.detailedAnalysis.keyMoments.map((m, i) => `<div style="margin-bottom: 4px; margin-left: 12px;">${i + 1}. ${m}</div>`).join("")}
+              </div>
+            ` : ""}
+            ${result.detailedAnalysis.missedOpportunities.length > 0 ? `
+              <div style="margin-bottom: 16px;">
+                <div style="font-weight: bold; margin-bottom: 8px; color: #f59e0b;">Упущенные возможности:</div>
+                ${result.detailedAnalysis.missedOpportunities.map(m => `<div style="margin-bottom: 4px; margin-left: 12px;">• ${m}</div>`).join("")}
+              </div>
+            ` : ""}
+            ${result.detailedAnalysis.recommendations.length > 0 ? `
+              <div style="margin-bottom: 16px;">
+                <div style="font-weight: bold; margin-bottom: 8px; color: #22c55e;">Рекомендации:</div>
+                ${result.detailedAnalysis.recommendations.map((r, i) => `<div style="margin-bottom: 4px; margin-left: 12px;">${i + 1}. ${r}</div>`).join("")}
+              </div>
+            ` : ""}
+          </div>
+        `;
+        await addCanvasToPdf(await renderBlockToCanvas(detailedHtml, 600));
+      }
+
       const transcriptHeaderHtml = `
         <h2 style="font-size: 16px; font-weight: bold; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 6px;">Расшифровка диалога</h2>
       `;
@@ -719,15 +754,17 @@ export default function CallQuality() {
                     )}
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <p className="text-muted-foreground" data-testid="analysis-feedback">
-                    {result.feedback}
-                  </p>
+                <CardContent>
+                  <ScrollArea className="max-h-[60vh] pr-4">
+                    <div className="space-y-6">
+                      <p className="text-muted-foreground" data-testid="analysis-feedback">
+                        {result.feedback}
+                      </p>
 
-                  <Separator />
+                      <Separator />
 
-                  <div>
-                    <h4 className="text-sm font-semibold mb-3">Чек-лист</h4>
+                      <div>
+                        <h4 className="text-sm font-semibold mb-3">Чек-лист</h4>
                     <div className="space-y-2" data-testid="analysis-checklist">
                       {checklistItems.map((item) => {
                         const itemData = result.checklist[item.key];
@@ -860,6 +897,8 @@ export default function CallQuality() {
                       </div>
                     </>
                   )}
+                    </div>
+                  </ScrollArea>
                 </CardContent>
               </Card>
 

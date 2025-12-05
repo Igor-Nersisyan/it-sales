@@ -110,6 +110,12 @@ export default function Scripts() {
   const handleGenerate = () => {
     if (selectedScenario) {
       scriptMutation.mutate(selectedScenario);
+    } else if (uploadedScript) {
+      const parsed = parseUploadedScript(uploadedScript);
+      if (parsed) {
+        const formatted = formatScriptForImprovement(parsed);
+        improveMutation.mutate({ currentScript: formatted });
+      }
     }
   };
 
