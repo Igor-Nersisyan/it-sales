@@ -275,7 +275,7 @@ export default function Trainer() {
                     <div
                       key={manager.id}
                       onClick={() => setSelectedManager(manager)}
-                      className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover-elevate transition-all"
+                      className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover-elevate transition-all relative"
                       data-testid={`manager-${manager.id}`}
                     >
                       <Avatar>

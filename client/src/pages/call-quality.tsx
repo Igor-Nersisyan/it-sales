@@ -891,7 +891,15 @@ export default function CallQuality() {
                                   ? "bg-primary text-primary-foreground" 
                                   : "bg-muted"
                               }`}>
-                                {msg.content}
+                                {msg.role === "user" ? (
+                                  msg.content
+                                ) : (
+                                  <div className="prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-headings:my-2 prose-strong:text-foreground prose-blockquote:text-muted-foreground prose-blockquote:border-l-primary">
+                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                      {msg.content}
+                                    </ReactMarkdown>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           ))}
