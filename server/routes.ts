@@ -4,14 +4,20 @@ import OpenAI from "openai";
 import multer from "multer";
 import { AssemblyAI } from "assemblyai";
 import { PROMPTS } from "./prompts";
+import { storage } from "./storage";
 import { 
   callAnalysisRequestSchema, 
   proposalRequestSchema, 
   scriptRequestSchema,
   chatRequestSchema,
+  analysisChatRequestSchema,
+  scriptImprovementRequestSchema,
+  trainingAnalysisRequestSchema,
+  managerSchema,
   type CallAnalysisResult,
   type ProposalResult,
-  type ScriptResult
+  type ScriptResult,
+  type TrainingAnalysisResult
 } from "@shared/schema";
 
 // Using gpt-4o model for reliability
@@ -31,11 +37,11 @@ function parseJsonSafe<T>(content: string | null, defaultValue: T): T {
 
 const defaultCallAnalysis: CallAnalysisResult = {
   checklist: {
-    greeting: false,
-    needsIdentification: false,
-    serverNeeds: false,
-    objectionHandling: false,
-    closingAttempt: false,
+    greeting: { passed: false, comment: "" },
+    needsIdentification: { passed: false, comment: "" },
+    serverNeeds: { passed: false, comment: "" },
+    objectionHandling: { passed: false, comment: "" },
+    closingAttempt: { passed: false, comment: "" },
   },
   score: 5,
   feedback: "Не удалось полностью проанализировать диалог. Попробуйте ещё раз.",
@@ -59,6 +65,21 @@ const defaultScript: ScriptResult = {
   steps: [
     { step: 1, title: "Приветствие", script: "Добрый день!", tips: "Будьте вежливы" },
   ],
+};
+
+const defaultTrainingAnalysis: TrainingAnalysisResult = {
+  overallScore: 5,
+  summary: "Тренировка прошла нормально. Есть области для улучшения.",
+  strengths: ["Попытка установить контакт"],
+  areasToImprove: ["Работа с возражениями"],
+  recommendations: ["Практикуйте технику активного слушания"],
+  skillScores: {
+    greeting: 5,
+    needsIdentification: 5,
+    objectionHandling: 5,
+    valueProposition: 5,
+    closing: 5,
+  },
 };
 
 export async function registerRoutes(
@@ -86,7 +107,7 @@ export async function registerRoutes(
           { role: "system", content: PROMPTS.callAnalysis.system },
           { role: "user", content: PROMPTS.callAnalysis.user(content) },
         ],
-        max_completion_tokens: 2000,
+        max_completion_tokens: 3000,
       });
 
       const gptResponse = response.choices[0]?.message?.content;
@@ -132,6 +153,13 @@ export async function registerRoutes(
         feedback: String(rawResult.feedback || defaultCallAnalysis.feedback),
         strengths: Array.isArray(rawResult.strengths) ? rawResult.strengths.map(String) : defaultCallAnalysis.strengths,
         improvements: Array.isArray(rawResult.improvements) ? rawResult.improvements.map(String) : defaultCallAnalysis.improvements,
+        detailedAnalysis: rawResult.detailedAnalysis ? {
+          communicationStyle: String(rawResult.detailedAnalysis.communicationStyle || ""),
+          emotionalTone: String(rawResult.detailedAnalysis.emotionalTone || ""),
+          keyMoments: Array.isArray(rawResult.detailedAnalysis.keyMoments) ? rawResult.detailedAnalysis.keyMoments.map(String) : [],
+          missedOpportunities: Array.isArray(rawResult.detailedAnalysis.missedOpportunities) ? rawResult.detailedAnalysis.missedOpportunities.map(String) : [],
+          recommendations: Array.isArray(rawResult.detailedAnalysis.recommendations) ? rawResult.detailedAnalysis.recommendations.map(String) : [],
+        } : undefined,
       };
 
       res.json(result);
@@ -140,6 +168,37 @@ export async function registerRoutes(
       res.status(500).json({ 
         error: "Failed to analyze call", 
         message: "Произошла ошибка при анализе. Попробуйте ещё раз." 
+      });
+    }
+  });
+
+  // Analysis Chat endpoint - for asking questions about the call
+  app.post("/api/analysis-chat", async (req, res) => {
+    try {
+      const parsed = analysisChatRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
+      }
+
+      const { question, transcript, analysisResult } = parsed.data;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4.1",
+        messages: [
+          { role: "system", content: PROMPTS.analysisChat.system },
+          { role: "user", content: PROMPTS.analysisChat.user(question, transcript, analysisResult) },
+        ],
+        max_completion_tokens: 1000,
+      });
+
+      const answer = response.choices[0]?.message?.content || "Извините, не удалось обработать ваш вопрос.";
+
+      res.json({ answer });
+    } catch (error: any) {
+      console.error("Analysis chat error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to process question", 
+        message: "Произошла ошибка. Попробуйте ещё раз." 
       });
     }
   });
@@ -280,6 +339,63 @@ export async function registerRoutes(
       res.status(500).json({ 
         error: "Failed to generate script",
         message: "Произошла ошибка при генерации скрипта. Попробуйте ещё раз."
+      });
+    }
+  });
+
+  // Script Improvement endpoint
+  app.post("/api/improve-script", async (req, res) => {
+    try {
+      const parsed = scriptImprovementRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
+      }
+
+      const { currentScript, feedback } = parsed.data;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4.1",
+        messages: [
+          { role: "system", content: PROMPTS.scriptImprovement.system },
+          { role: "user", content: PROMPTS.scriptImprovement.user(currentScript, feedback) },
+        ],
+        max_completion_tokens: 3000,
+      });
+
+      const gptResponse = response.choices[0]?.message?.content;
+      
+      if (!gptResponse) {
+        return res.json({ improvedScript: defaultScript, changes: [] });
+      }
+
+      let jsonStr = gptResponse;
+      const jsonMatch = gptResponse.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        jsonStr = jsonMatch[0];
+      }
+
+      const rawResult = parseJsonSafe(jsonStr, {});
+      
+      const improvedScript: ScriptResult = {
+        scenarioTitle: String(rawResult.scenarioTitle || "Улучшенный скрипт"),
+        objective: String(rawResult.objective || ""),
+        steps: Array.isArray(rawResult.steps) ? rawResult.steps.map((s: any, i: number) => ({
+          step: Number(s.step) || i + 1,
+          title: String(s.title || `Шаг ${i + 1}`),
+          script: String(s.script || ""),
+          tips: String(s.tips || ""),
+        })) : defaultScript.steps,
+      };
+
+      res.json({ 
+        improvedScript, 
+        changes: Array.isArray(rawResult.changes) ? rawResult.changes.map(String) : [] 
+      });
+    } catch (error: any) {
+      console.error("Script improvement error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to improve script",
+        message: "Произошла ошибка. Попробуйте ещё раз."
       });
     }
   });
@@ -542,6 +658,133 @@ export async function registerRoutes(
         error: "Failed to process chat",
         message: "Произошла ошибка. Попробуйте ещё раз."
       });
+    }
+  });
+
+  // Training Analysis endpoint
+  app.post("/api/training-analysis", async (req, res) => {
+    try {
+      const parsed = trainingAnalysisRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
+      }
+
+      const { messages, level, managerName } = parsed.data;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4.1",
+        messages: [
+          { role: "system", content: PROMPTS.trainingAnalysis.system },
+          { role: "user", content: PROMPTS.trainingAnalysis.user(messages, level) },
+        ],
+        max_completion_tokens: 2000,
+      });
+
+      const gptResponse = response.choices[0]?.message?.content;
+      
+      if (!gptResponse) {
+        return res.json(defaultTrainingAnalysis);
+      }
+
+      let jsonStr = gptResponse;
+      const jsonMatch = gptResponse.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        jsonStr = jsonMatch[0];
+      }
+
+      const rawResult = parseJsonSafe(jsonStr, defaultTrainingAnalysis);
+      
+      const result: TrainingAnalysisResult = {
+        overallScore: Math.max(1, Math.min(10, Number(rawResult.overallScore) || 5)),
+        summary: String(rawResult.summary || defaultTrainingAnalysis.summary),
+        strengths: Array.isArray(rawResult.strengths) ? rawResult.strengths.map(String) : defaultTrainingAnalysis.strengths,
+        areasToImprove: Array.isArray(rawResult.areasToImprove) ? rawResult.areasToImprove.map(String) : defaultTrainingAnalysis.areasToImprove,
+        recommendations: Array.isArray(rawResult.recommendations) ? rawResult.recommendations.map(String) : defaultTrainingAnalysis.recommendations,
+        skillScores: {
+          greeting: Math.max(1, Math.min(10, Number(rawResult.skillScores?.greeting) || 5)),
+          needsIdentification: Math.max(1, Math.min(10, Number(rawResult.skillScores?.needsIdentification) || 5)),
+          objectionHandling: Math.max(1, Math.min(10, Number(rawResult.skillScores?.objectionHandling) || 5)),
+          valueProposition: Math.max(1, Math.min(10, Number(rawResult.skillScores?.valueProposition) || 5)),
+          closing: Math.max(1, Math.min(10, Number(rawResult.skillScores?.closing) || 5)),
+        },
+      };
+
+      // Save training session to storage
+      const manager = await storage.getManagerByName(managerName);
+      if (manager) {
+        await storage.createTrainingSession({
+          managerId: manager.id,
+          managerName: manager.name,
+          level,
+          score: result.overallScore,
+          summary: result.summary,
+          strengths: result.strengths,
+          areasToImprove: result.areasToImprove,
+          messageCount: messages.length,
+          skillScores: result.skillScores,
+        });
+      }
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Training analysis error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to analyze training",
+        message: "Произошла ошибка. Попробуйте ещё раз."
+      });
+    }
+  });
+
+  // Manager endpoints
+  app.get("/api/managers", async (req, res) => {
+    try {
+      const managers = await storage.getManagers();
+      res.json(managers);
+    } catch (error: any) {
+      console.error("Get managers error:", error?.message || error);
+      res.status(500).json({ error: "Failed to get managers" });
+    }
+  });
+
+  app.post("/api/managers", async (req, res) => {
+    try {
+      const parsed = managerSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
+      }
+
+      // Check if manager already exists
+      const existing = await storage.getManagerByName(parsed.data.name);
+      if (existing) {
+        return res.json(existing);
+      }
+
+      const manager = await storage.createManager(parsed.data);
+      res.json(manager);
+    } catch (error: any) {
+      console.error("Create manager error:", error?.message || error);
+      res.status(500).json({ error: "Failed to create manager" });
+    }
+  });
+
+  // Training sessions endpoints
+  app.get("/api/training-sessions", async (req, res) => {
+    try {
+      const sessions = await storage.getTrainingSessions();
+      res.json(sessions);
+    } catch (error: any) {
+      console.error("Get training sessions error:", error?.message || error);
+      res.status(500).json({ error: "Failed to get training sessions" });
+    }
+  });
+
+  app.get("/api/training-sessions/:managerId", async (req, res) => {
+    try {
+      const sessions = await storage.getTrainingSessionsByManager(req.params.managerId);
+      res.json(sessions);
+    } catch (error: any) {
+      console.error("Get manager training sessions error:", error?.message || error);
+      res.status(500).json({ error: "Failed to get training sessions" });
     }
   });
 

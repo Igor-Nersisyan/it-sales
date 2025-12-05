@@ -25,6 +25,26 @@ export interface CallAnalysisResult {
   feedback: string;
   strengths: string[];
   improvements: string[];
+  detailedAnalysis?: {
+    communicationStyle: string;
+    emotionalTone: string;
+    keyMoments: string[];
+    missedOpportunities: string[];
+    recommendations: string[];
+  };
+}
+
+// Analysis Chat Types
+export const analysisChatRequestSchema = z.object({
+  question: z.string().min(1, "Question is required"),
+  transcript: z.string().min(1, "Transcript is required"),
+  analysisResult: z.any().optional(),
+});
+
+export type AnalysisChatRequest = z.infer<typeof analysisChatRequestSchema>;
+
+export interface AnalysisChatResponse {
+  answer: string;
 }
 
 // Proposal Generator Types
@@ -71,6 +91,20 @@ export interface ScriptResult {
   steps: ScriptStep[];
 }
 
+// Script Improvement Types
+export const scriptImprovementRequestSchema = z.object({
+  currentScript: z.string().min(1, "Current script is required"),
+  feedback: z.string().optional(),
+  mode: z.enum(["improve", "feedback"]),
+});
+
+export type ScriptImprovementRequest = z.infer<typeof scriptImprovementRequestSchema>;
+
+export interface ScriptImprovementResponse {
+  improvedScript: ScriptResult;
+  changes: string[];
+}
+
 // Chat/Trainer Types
 export const chatMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -82,6 +116,7 @@ export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export const chatRequestSchema = z.object({
   messages: z.array(chatMessageSchema),
   level: z.enum(["level1", "level2", "level3", "level4"]).optional().default("level2"),
+  managerName: z.string().optional(),
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
@@ -94,6 +129,64 @@ export interface ErrorFeedback {
 export interface ChatResponse {
   message: string;
   errors?: ErrorFeedback[];
+}
+
+// Training Analysis Types
+export const trainingAnalysisRequestSchema = z.object({
+  messages: z.array(chatMessageSchema),
+  level: z.enum(["level1", "level2", "level3", "level4"]),
+  managerName: z.string(),
+});
+
+export type TrainingAnalysisRequest = z.infer<typeof trainingAnalysisRequestSchema>;
+
+export interface TrainingAnalysisResult {
+  overallScore: number;
+  summary: string;
+  strengths: string[];
+  areasToImprove: string[];
+  recommendations: string[];
+  skillScores: {
+    greeting: number;
+    needsIdentification: number;
+    objectionHandling: number;
+    valueProposition: number;
+    closing: number;
+  };
+}
+
+// Manager Types
+export interface Manager {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export const managerSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+});
+
+export type InsertManager = z.infer<typeof managerSchema>;
+
+// Training Session Types
+export interface TrainingSession {
+  id: string;
+  managerId: string;
+  managerName: string;
+  level: string;
+  score: number;
+  summary: string;
+  strengths: string[];
+  areasToImprove: string[];
+  messageCount: number;
+  createdAt: string;
+  skillScores: {
+    greeting: number;
+    needsIdentification: number;
+    objectionHandling: number;
+    valueProposition: number;
+    closing: number;
+  };
 }
 
 // Legacy user types (keeping for compatibility)
