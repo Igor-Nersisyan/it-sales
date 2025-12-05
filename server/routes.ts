@@ -746,6 +746,87 @@ export async function registerRoutes(
     }
   });
 
+  // Voice training analysis endpoint
+  app.post("/api/voice-training-analysis", async (req, res) => {
+    try {
+      const { transcript, level, managerName, duration } = req.body;
+      
+      if (!transcript || !level || !managerName) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      // Convert transcript to readable format
+      const dialogText = transcript.map((msg: { role: string; text: string }) => {
+        const speaker = msg.role === "agent" ? "Клиент" : "Менеджер";
+        return `${speaker}: ${msg.text}`;
+      }).join("\n");
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4.1",
+        messages: [
+          { role: "system", content: PROMPTS.trainingAnalysis.system },
+          { role: "user", content: PROMPTS.trainingAnalysis.userVoice(dialogText, level, duration) },
+        ],
+        max_completion_tokens: 2000,
+      });
+
+      const gptResponse = response.choices[0]?.message?.content;
+      
+      if (!gptResponse) {
+        return res.json(defaultTrainingAnalysis);
+      }
+
+      let jsonStr = gptResponse;
+      const jsonMatch = gptResponse.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        jsonStr = jsonMatch[0];
+      }
+
+      const rawResult = parseJsonSafe(jsonStr, defaultTrainingAnalysis);
+      
+      const result: TrainingAnalysisResult = {
+        overallScore: Math.max(1, Math.min(10, Number(rawResult.overallScore) || 5)),
+        summary: String(rawResult.summary || defaultTrainingAnalysis.summary),
+        strengths: Array.isArray(rawResult.strengths) ? rawResult.strengths.map(String) : defaultTrainingAnalysis.strengths,
+        areasToImprove: Array.isArray(rawResult.areasToImprove) ? rawResult.areasToImprove.map(String) : defaultTrainingAnalysis.areasToImprove,
+        recommendations: Array.isArray(rawResult.recommendations) ? rawResult.recommendations.map(String) : defaultTrainingAnalysis.recommendations,
+        skillScores: {
+          greeting: Math.max(1, Math.min(10, Number(rawResult.skillScores?.greeting) || 5)),
+          needsIdentification: Math.max(1, Math.min(10, Number(rawResult.skillScores?.needsIdentification) || 5)),
+          objectionHandling: Math.max(1, Math.min(10, Number(rawResult.skillScores?.objectionHandling) || 5)),
+          valueProposition: Math.max(1, Math.min(10, Number(rawResult.skillScores?.valueProposition) || 5)),
+          closing: Math.max(1, Math.min(10, Number(rawResult.skillScores?.closing) || 5)),
+        },
+      };
+
+      // Save voice training session to storage
+      const manager = await storage.getManagerByName(managerName);
+      if (manager) {
+        await storage.createTrainingSession({
+          managerId: manager.id,
+          managerName: manager.name,
+          level,
+          score: result.overallScore,
+          summary: result.summary,
+          strengths: result.strengths,
+          areasToImprove: result.areasToImprove,
+          messageCount: transcript.length,
+          skillScores: result.skillScores,
+          isVoiceCall: true,
+          duration: duration,
+        });
+      }
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Voice training analysis error:", error?.message || error);
+      res.status(500).json({ 
+        error: "Failed to analyze voice training",
+        message: "Произошла ошибка при анализе голосового звонка. Попробуйте ещё раз."
+      });
+    }
+  });
+
   // Manager endpoints
   app.get("/api/managers", async (req, res) => {
     try {

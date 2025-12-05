@@ -188,6 +188,8 @@ export interface TrainingSession {
     valueProposition: number;
     closing: number;
   };
+  isVoiceCall?: boolean;
+  duration?: string;
 }
 
 // Legacy user types (keeping for compatibility)

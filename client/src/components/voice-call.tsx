@@ -43,11 +43,17 @@ const LEVEL_CONTEXT: Record<Level, { role: string; company: string; personality:
   },
 };
 
+interface TranscriptMessage {
+  role: "agent" | "user";
+  text: string;
+  timestamp: number;
+}
+
 interface VoiceCallProps {
   level: Level;
   isOpen: boolean;
   onClose: () => void;
-  onCallComplete?: (duration: string) => void;
+  onCallComplete?: (duration: string, transcript: TranscriptMessage[]) => void;
 }
 
 export function VoiceCall({ level, isOpen, onClose, onCallComplete }: VoiceCallProps) {
@@ -60,6 +66,7 @@ export function VoiceCall({ level, isOpen, onClose, onCallComplete }: VoiceCallP
   const mountedRef = useRef(true);
   const wasConnectedRef = useRef(false);
   const lastDurationRef = useRef("00:00");
+  const transcriptRef = useRef<TranscriptMessage[]>([]);
 
   const conversation = useConversation({
     onConnect: () => {
@@ -70,6 +77,7 @@ export function VoiceCall({ level, isOpen, onClose, onCallComplete }: VoiceCallP
       setError(null);
       setIsLoading(false);
       wasConnectedRef.current = true;
+      transcriptRef.current = [];
     },
     onDisconnect: () => {
       console.log("Voice call disconnected");
@@ -79,9 +87,10 @@ export function VoiceCall({ level, isOpen, onClose, onCallComplete }: VoiceCallP
       
       if (wasConnectedRef.current && lastDurationRef.current !== "00:00" && onCallComplete) {
         const finalDuration = lastDurationRef.current;
+        const finalTranscript = [...transcriptRef.current];
         wasConnectedRef.current = false;
         lastDurationRef.current = "00:00";
-        onCallComplete(finalDuration);
+        onCallComplete(finalDuration, finalTranscript);
         onClose();
       }
     },
@@ -92,6 +101,16 @@ export function VoiceCall({ level, isOpen, onClose, onCallComplete }: VoiceCallP
       setEndSessionFn(null);
       setError("Ошибка голосового подключения. Попробуйте ещё раз.");
       setIsLoading(false);
+    },
+    onMessage: (message: { message: string; source: string }) => {
+      if (!mountedRef.current) return;
+      const role = message.source === "ai" ? "agent" : "user";
+      transcriptRef.current.push({
+        role,
+        text: message.message,
+        timestamp: Date.now()
+      });
+      console.log(`[${role}]: ${message.message}`);
     },
   });
 
@@ -200,6 +219,7 @@ export function VoiceCall({ level, isOpen, onClose, onCallComplete }: VoiceCallP
   const handleEndCall = async () => {
     const finalDuration = lastDurationRef.current;
     const hadConnection = wasConnectedRef.current;
+    const finalTranscript = [...transcriptRef.current];
     
     wasConnectedRef.current = false;
     lastDurationRef.current = "00:00";
@@ -216,7 +236,7 @@ export function VoiceCall({ level, isOpen, onClose, onCallComplete }: VoiceCallP
     } finally {
       onClose();
       if (hadConnection && finalDuration !== "00:00" && onCallComplete) {
-        onCallComplete(finalDuration);
+        onCallComplete(finalDuration, finalTranscript);
       }
     }
   };

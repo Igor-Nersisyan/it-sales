@@ -102,6 +102,7 @@ export default function Trainer() {
   const [analysisResult, setAnalysisResult] = useState<TrainingAnalysisResult | null>(null);
   const [showVoiceCallComplete, setShowVoiceCallComplete] = useState(false);
   const [voiceCallDuration, setVoiceCallDuration] = useState<string | null>(null);
+  const [voiceTranscript, setVoiceTranscript] = useState<{ role: "agent" | "user"; text: string; timestamp: number }[]>([]);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -132,6 +133,18 @@ export default function Trainer() {
     },
     onSuccess: (data) => {
       setAnalysisResult(data);
+      setShowAnalysis(true);
+    },
+  });
+
+  const voiceAnalysisMutation = useMutation({
+    mutationFn: async (data: { transcript: { role: string; text: string }[]; level: Level; managerName: string; duration: string }) => {
+      const response = await apiRequest("POST", "/api/voice-training-analysis", data);
+      return await response.json() as TrainingAnalysisResult;
+    },
+    onSuccess: (data) => {
+      setAnalysisResult(data);
+      setShowVoiceCallComplete(false);
       setShowAnalysis(true);
     },
   });
@@ -168,8 +181,9 @@ export default function Trainer() {
     }
   };
 
-  const handleVoiceCallComplete = (duration: string) => {
+  const handleVoiceCallComplete = (duration: string, transcript: { role: "agent" | "user"; text: string; timestamp: number }[]) => {
     setVoiceCallDuration(duration);
+    setVoiceTranscript(transcript);
     setShowVoiceCallComplete(true);
   };
 
@@ -182,6 +196,7 @@ export default function Trainer() {
     setShowAnalysis(false);
     setShowVoiceCallComplete(false);
     setVoiceCallDuration(null);
+    setVoiceTranscript([]);
     setAnalysisResult(null);
   };
 
@@ -517,6 +532,54 @@ export default function Trainer() {
           </Card>
         </div>
 
+        {voiceTranscript.length > 0 && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-primary" />
+                Транскрипт разговора
+              </CardTitle>
+              <CardDescription>
+                Записанные реплики из голосового звонка
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-64">
+                <div className="space-y-3 pr-4">
+                  {voiceTranscript.map((msg, idx) => (
+                    <div 
+                      key={idx} 
+                      className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}
+                    >
+                      {msg.role === "agent" && (
+                        <Avatar className="h-8 w-8 shrink-0">
+                          <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                            AI
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+                      <div className={`rounded-lg px-3 py-2 max-w-[80%] ${
+                        msg.role === "user" 
+                          ? "bg-primary text-primary-foreground" 
+                          : "bg-muted"
+                      }`}>
+                        <p className="text-sm">{msg.text}</p>
+                      </div>
+                      {msg.role === "user" && (
+                        <Avatar className="h-8 w-8 shrink-0">
+                          <AvatarFallback className="bg-secondary text-secondary-foreground text-xs">
+                            <User className="h-4 w-4" />
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2">
@@ -526,7 +589,35 @@ export default function Trainer() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-3">
-              <Button onClick={handleReset} data-testid="button-try-again">
+              {voiceTranscript.length >= 2 && (
+                <Button 
+                  onClick={() => {
+                    if (selectedLevel && selectedManager && voiceCallDuration) {
+                      voiceAnalysisMutation.mutate({
+                        transcript: voiceTranscript,
+                        level: selectedLevel,
+                        managerName: selectedManager.name,
+                        duration: voiceCallDuration,
+                      });
+                    }
+                  }}
+                  disabled={voiceAnalysisMutation.isPending}
+                  data-testid="button-analyze-voice"
+                >
+                  {voiceAnalysisMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Анализируем...
+                    </>
+                  ) : (
+                    <>
+                      <BarChart3 className="h-4 w-4 mr-2" />
+                      Получить анализ AI
+                    </>
+                  )}
+                </Button>
+              )}
+              <Button onClick={handleReset} variant={voiceTranscript.length >= 2 ? "outline" : "default"} data-testid="button-try-again">
                 <RotateCcw className="h-4 w-4 mr-2" />
                 Попробовать снова
               </Button>
@@ -541,6 +632,11 @@ export default function Trainer() {
                 Выбрать другой уровень
               </Button>
             </div>
+            {voiceTranscript.length < 2 && (
+              <p className="text-sm text-muted-foreground mt-3">
+                К сожалению, транскрипт разговора недоступен для анализа. Продолжайте практиковаться!
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -15,7 +15,9 @@ import {
   Target,
   AlertTriangle,
   CheckCircle2,
-  Clock
+  Clock,
+  Phone,
+  MessageSquare
 } from "lucide-react";
 import type { TrainingSession, Manager } from "@shared/schema";
 
@@ -63,6 +65,8 @@ export default function RopDashboard() {
 
   const managerStats = managers.map(manager => {
     const managerSessions = sessions.filter(s => s.managerId === manager.id);
+    const managerVoiceSessions = managerSessions.filter(s => s.isVoiceCall);
+    const managerTextSessions = managerSessions.filter(s => !s.isVoiceCall);
     const avgScore = managerSessions.length > 0 
       ? managerSessions.reduce((sum, s) => sum + s.score, 0) / managerSessions.length 
       : 0;
@@ -84,6 +88,8 @@ export default function RopDashboard() {
     return {
       manager,
       sessions: managerSessions,
+      voiceSessionCount: managerVoiceSessions.length,
+      textSessionCount: managerTextSessions.length,
       avgScore,
       avgSkills,
       lastSession,
@@ -92,6 +98,8 @@ export default function RopDashboard() {
   }).sort((a, b) => b.avgScore - a.avgScore);
 
   const totalSessions = sessions.length;
+  const voiceSessions = sessions.filter(s => s.isVoiceCall);
+  const textSessions = sessions.filter(s => !s.isVoiceCall);
   const avgTeamScore = sessions.length > 0 
     ? sessions.reduce((sum, s) => sum + s.score, 0) / sessions.length 
     : 0;
@@ -136,9 +144,16 @@ export default function RopDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalSessions}</div>
-            <p className="text-xs text-muted-foreground">
-              всего проведено
-            </p>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+              <span className="flex items-center gap-1">
+                <MessageSquare className="h-3 w-3" />
+                {textSessions.length} чат
+              </span>
+              <span className="flex items-center gap-1">
+                <Phone className="h-3 w-3" />
+                {voiceSessions.length} голос
+              </span>
+            </div>
           </CardContent>
         </Card>
 
@@ -221,9 +236,16 @@ export default function RopDashboard() {
                         </div>
                         <div className="flex items-center gap-2 mt-1">
                           <Progress value={stat.avgScore * 10} className="h-2 flex-1" />
-                          <span className="text-xs text-muted-foreground shrink-0">
-                            {stat.sessions.length} трен.
-                          </span>
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground shrink-0">
+                            <span className="flex items-center gap-0.5" title="Текстовые тренировки">
+                              <MessageSquare className="h-3 w-3" />
+                              {stat.textSessionCount}
+                            </span>
+                            <span className="flex items-center gap-0.5" title="Голосовые тренировки">
+                              <Phone className="h-3 w-3" />
+                              {stat.voiceSessionCount}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -266,6 +288,15 @@ export default function RopDashboard() {
                             </Badge>
                           </div>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                            {session.isVoiceCall ? (
+                              <span className="flex items-center gap-0.5" title="Голосовой звонок">
+                                <Phone className="h-3 w-3" />
+                              </span>
+                            ) : (
+                              <span className="flex items-center gap-0.5" title="Текстовый чат">
+                                <MessageSquare className="h-3 w-3" />
+                              </span>
+                            )}
                             <span>{LEVEL_LABELS[session.level] || session.level}</span>
                             <span>•</span>
                             <span>{new Date(session.createdAt).toLocaleDateString("ru-RU")}</span>
@@ -295,6 +326,7 @@ export default function RopDashboard() {
                 <thead>
                   <tr className="border-b">
                     <th className="text-left py-3 px-2 font-medium">Менеджер</th>
+                    <th className="text-center py-3 px-2 font-medium">Тип</th>
                     <th className="text-left py-3 px-2 font-medium">Уровень</th>
                     <th className="text-left py-3 px-2 font-medium">Дата</th>
                     <th className="text-center py-3 px-2 font-medium">Общий</th>
@@ -318,6 +350,17 @@ export default function RopDashboard() {
                           </Avatar>
                           <span className="truncate max-w-[120px]">{session.managerName}</span>
                         </div>
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        {session.isVoiceCall ? (
+                          <span className="flex items-center justify-center" title="Голосовой звонок">
+                            <Phone className="h-4 w-4 text-primary" />
+                          </span>
+                        ) : (
+                          <span className="flex items-center justify-center" title="Текстовый чат">
+                            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-2">
                         <Badge variant="outline" className="whitespace-nowrap">
