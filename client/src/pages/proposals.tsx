@@ -76,13 +76,15 @@ export default function Proposals() {
 
   const addPainPoint = () => {
     if (newPainPoint.trim()) {
-      form.setValue("painPoints", [...painPoints, newPainPoint.trim()]);
+      const currentPoints = form.getValues("painPoints") || [];
+      form.setValue("painPoints", [...currentPoints, newPainPoint.trim()], { shouldValidate: true });
       setNewPainPoint("");
     }
   };
 
   const removePainPoint = (index: number) => {
-    form.setValue("painPoints", painPoints.filter((_, i) => i !== index));
+    const currentPoints = form.getValues("painPoints") || [];
+    form.setValue("painPoints", currentPoints.filter((_, i) => i !== index), { shouldValidate: true });
   };
 
   const proposalMutation = useMutation({
