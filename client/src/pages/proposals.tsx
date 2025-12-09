@@ -908,12 +908,10 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                 <ScrollArea className="h-[600px] pr-4">
                   <div ref={pdfContentRef} className="space-y-6" data-testid="proposal-content">
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="inline-flex shrink-0" style={{ verticalAlign: 'middle' }}>
-                          <TrendingUp className="h-5 w-5 text-blue-500" />
-                        </span>
-                        <h3 className="font-semibold text-lg leading-none">Главная выгода</h3>
-                      </div>
+                      <h3 className="font-semibold text-lg mb-3">
+                        <TrendingUp className="h-5 w-5 text-blue-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
+                        Главная выгода
+                      </h3>
                       <p className="text-muted-foreground leading-relaxed mb-3">
                         {result.slide2_main_benefit}
                       </p>
@@ -923,12 +921,10 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                     </div>
 
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="inline-flex shrink-0" style={{ verticalAlign: 'middle' }}>
-                          <AlertCircle className="h-5 w-5 text-red-500" />
-                        </span>
-                        <h3 className="font-semibold text-lg leading-none">Анализ проблем</h3>
-                      </div>
+                      <h3 className="font-semibold text-lg mb-3">
+                        <AlertCircle className="h-5 w-5 text-red-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
+                        Анализ проблем
+                      </h3>
                       <div className="space-y-2">
                         {result.slide3_pain_analysis.map((pain, index) => (
                           <div key={index} className="flex items-start gap-3">
@@ -940,12 +936,10 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                     </div>
 
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="inline-flex shrink-0" style={{ verticalAlign: 'middle' }}>
-                          <CheckCircle2 className="h-5 w-5 text-green-500" />
-                        </span>
-                        <h3 className="font-semibold text-lg leading-none">{result.slide4_recommended_package}</h3>
-                      </div>
+                      <h3 className="font-semibold text-lg mb-3">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
+                        {result.slide4_recommended_package}
+                      </h3>
                       <p className="text-muted-foreground leading-relaxed mb-3">
                         {result.slide4_package_reason}
                       </p>
@@ -967,19 +961,20 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                     </div>
 
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="inline-flex shrink-0" style={{ verticalAlign: 'middle' }}>
-                          <Target className="h-5 w-5 text-primary" />
-                        </span>
-                        <h3 className="font-semibold text-lg leading-none">Этапы внедрения</h3>
-                      </div>
+                      <h3 className="font-semibold text-lg mb-3">
+                        <Target className="h-5 w-5 text-primary inline-block mr-2" style={{ verticalAlign: '-3px' }} />
+                        Этапы внедрения
+                      </h3>
                       <div className="space-y-2">
                         {result.slide5_steps.map((step, index) => (
-                          <div key={index} className="flex items-center gap-3 p-2 rounded-lg bg-accent/30">
-                            <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground inline-flex items-center justify-center font-bold text-xs shrink-0" style={{ lineHeight: '24px' }}>
+                          <div key={index} className="p-2 rounded-lg bg-accent/30">
+                            <span 
+                              className="w-6 h-6 rounded-full bg-primary text-primary-foreground inline-block text-center font-bold text-xs mr-3" 
+                              style={{ lineHeight: '24px', verticalAlign: 'middle' }}
+                            >
                               {index + 1}
                             </span>
-                            <p className="text-muted-foreground text-sm leading-normal">{step}</p>
+                            <span className="text-muted-foreground text-sm" style={{ verticalAlign: 'middle' }}>{step}</span>
                           </div>
                         ))}
                       </div>
@@ -988,38 +983,30 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                          <div className="flex items-center gap-2 mb-3">
-                            <span className="inline-flex shrink-0" style={{ verticalAlign: 'middle' }}>
-                              <Sparkles className="h-5 w-5 text-purple-500" />
-                            </span>
-                            <h3 className="font-semibold text-lg leading-none">Бонусы</h3>
-                          </div>
+                          <h3 className="font-semibold text-lg mb-3">
+                            <Sparkles className="h-5 w-5 text-purple-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
+                            Бонусы
+                          </h3>
                           <div className="space-y-2">
                             {result.slide6_bonuses.map((bonus, index) => (
-                              <div key={index} className="flex items-start gap-2">
-                                <span className="inline-flex shrink-0 mt-0.5" style={{ verticalAlign: 'top' }}>
-                                  <CheckCircle2 className="h-4 w-4 text-purple-500" />
-                                </span>
-                                <p className="text-muted-foreground text-sm leading-tight">{bonus}</p>
-                              </div>
+                              <p key={index} className="text-muted-foreground text-sm">
+                                <CheckCircle2 className="h-4 w-4 text-purple-500 inline-block mr-2" style={{ verticalAlign: '-2px' }} />
+                                {bonus}
+                              </p>
                             ))}
                           </div>
                         </div>
                         <div>
-                          <div className="flex items-center gap-2 mb-3">
-                            <span className="inline-flex shrink-0" style={{ verticalAlign: 'middle' }}>
-                              <CheckCircle2 className="h-5 w-5 text-amber-500" />
-                            </span>
-                            <h3 className="font-semibold text-lg leading-none">Гарантии</h3>
-                          </div>
+                          <h3 className="font-semibold text-lg mb-3">
+                            <CheckCircle2 className="h-5 w-5 text-amber-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
+                            Гарантии
+                          </h3>
                           <div className="space-y-2">
                             {result.slide6_guarantees.map((guarantee, index) => (
-                              <div key={index} className="flex items-start gap-2">
-                                <span className="inline-flex shrink-0 mt-0.5" style={{ verticalAlign: 'top' }}>
-                                  <CheckCircle2 className="h-4 w-4 text-amber-500" />
-                                </span>
-                                <p className="text-muted-foreground text-sm leading-tight">{guarantee}</p>
-                              </div>
+                              <p key={index} className="text-muted-foreground text-sm">
+                                <CheckCircle2 className="h-4 w-4 text-amber-500 inline-block mr-2" style={{ verticalAlign: '-2px' }} />
+                                {guarantee}
+                              </p>
                             ))}
                           </div>
                         </div>
@@ -1032,12 +1019,15 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                       </p>
                       <div className="space-y-2">
                         {result.slide7_next_steps.map((step, index) => (
-                          <div key={index} className="flex items-center gap-2">
-                            <span className="inline-flex shrink-0 items-center justify-center w-5 h-5 rounded text-xs font-medium bg-secondary text-secondary-foreground" style={{ lineHeight: '20px' }}>
+                          <p key={index} className="text-muted-foreground text-sm">
+                            <span 
+                              className="w-5 h-5 rounded text-xs font-medium bg-secondary text-secondary-foreground inline-block text-center mr-2" 
+                              style={{ lineHeight: '20px', verticalAlign: 'middle' }}
+                            >
                               {index + 1}
                             </span>
-                            <p className="text-muted-foreground text-sm leading-normal">{step}</p>
-                          </div>
+                            <span style={{ verticalAlign: 'middle' }}>{step}</span>
+                          </p>
                         ))}
                       </div>
                     </div>
