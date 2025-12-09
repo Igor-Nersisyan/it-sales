@@ -115,8 +115,9 @@ export default function CallQuality() {
   const chatScrollRef = useRef<HTMLDivElement>(null);
 
   const [checklistConfig, setChecklistConfig] = useState<ChecklistConfig[]>(() => {
+    if (typeof window === 'undefined') return [...DEFAULT_CHECKLIST_CONFIG];
     const saved = localStorage.getItem('callAnalysisChecklist');
-    return saved ? JSON.parse(saved) : DEFAULT_CHECKLIST_CONFIG;
+    return saved ? JSON.parse(saved) : [...DEFAULT_CHECKLIST_CONFIG];
   });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [newItemLabel, setNewItemLabel] = useState("");
@@ -124,7 +125,9 @@ export default function CallQuality() {
 
   const saveChecklistConfig = useCallback((config: ChecklistConfig[]) => {
     setChecklistConfig(config);
-    localStorage.setItem('callAnalysisChecklist', JSON.stringify(config));
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('callAnalysisChecklist', JSON.stringify(config));
+    }
   }, []);
 
   const addChecklistItem = useCallback(() => {
@@ -145,7 +148,7 @@ export default function CallQuality() {
   }, [checklistConfig, saveChecklistConfig]);
 
   const resetChecklistConfig = useCallback(() => {
-    saveChecklistConfig(DEFAULT_CHECKLIST_CONFIG);
+    saveChecklistConfig([...DEFAULT_CHECKLIST_CONFIG]);
   }, [saveChecklistConfig]);
 
   const analysisMutation = useMutation({
