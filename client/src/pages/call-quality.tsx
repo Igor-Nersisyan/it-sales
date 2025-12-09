@@ -717,7 +717,7 @@ export default function CallQuality() {
           <Collapsible open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
             <Card>
               <CollapsibleTrigger asChild>
-                <CardHeader className="cursor-pointer hover-elevate">
+                <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Settings className="h-4 w-4" />
                     Настройка чек-листа
