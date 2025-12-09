@@ -69,6 +69,7 @@ export const proposalRequestSchema = z.object({
   computerCount: z.union([z.number().min(1, "Минимум 1 компьютер"), z.literal("unknown")]),
   serverCount: z.union([z.number().min(0, "Серверов не может быть меньше 0"), z.literal("unknown")]),
   has1C: z.boolean(),
+  crmUsed: z.enum(["bitrix24", "amocrm", "мегаплан", "нет", "другое"]),
   painPoints: z.array(z.string()).min(1, "Укажите хотя бы одну проблему"),
   desiredBudget: z.string().optional(),
   keyGoal: z.string().min(1, "Укажите ключевую цель"),

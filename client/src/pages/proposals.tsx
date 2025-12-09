@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Form,
   FormControl,
@@ -39,7 +40,8 @@ import {
   Target,
   Wallet,
   Plus,
-  Trash2
+  Trash2,
+  Database
 } from "lucide-react";
 import { proposalRequestSchema, type ProposalRequest, type ProposalResult } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -67,6 +69,7 @@ export default function Proposals() {
       computerCount: 28,
       serverCount: 2,
       has1C: true,
+      crmUsed: "нет",
       painPoints: [],
       desiredBudget: "",
       keyGoal: "",
@@ -574,6 +577,37 @@ ${result.conclusion}
                             data-testid="switch-has-1c"
                           />
                         </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="crmUsed"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Database className="h-4 w-4" />
+                          CRM-система
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-crm">
+                              <SelectValue placeholder="Выберите CRM" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="нет">Не используют CRM</SelectItem>
+                            <SelectItem value="bitrix24">Битрикс24</SelectItem>
+                            <SelectItem value="amocrm">amoCRM</SelectItem>
+                            <SelectItem value="мегаплан">Мегаплан</SelectItem>
+                            <SelectItem value="другое">Другая CRM</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Какую CRM-систему использует клиент
+                        </FormDescription>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />

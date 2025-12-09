@@ -252,6 +252,7 @@ ${dialogText}
       computerCount: number | string; 
       serverCount: number | string; 
       has1C: boolean;
+      crmUsed: string;
       painPoints: string[];
       desiredBudget?: string;
       keyGoal: string;
@@ -260,6 +261,14 @@ ${dialogText}
       const computerText = data.computerCount === "unknown" ? "не указано" : data.computerCount;
       const serverText = data.serverCount === "unknown" ? "не указано" : data.serverCount;
       const budgetText = data.desiredBudget || "не указан";
+      const crmLabels: Record<string, string> = {
+        "bitrix24": "Битрикс24",
+        "amocrm": "amoCRM",
+        "мегаплан": "Мегаплан",
+        "нет": "не используют",
+        "другое": "другая CRM"
+      };
+      const crmText = crmLabels[data.crmUsed] || data.crmUsed;
       
       return `Создай коммерческое предложение для:
 
@@ -270,6 +279,7 @@ ${dialogText}
 - Количество компьютеров: ${computerText}
 - Количество серверов: ${serverText}
 - Используют 1С: ${data.has1C ? "да" : "нет"}
+- CRM-система: ${crmText}
 
 ТЕКУЩИЕ IT-ПРОБЛЕМЫ:
 ${data.painPoints.map(p => `- ${p}`).join("\n")}
@@ -278,7 +288,7 @@ ${data.painPoints.map(p => `- ${p}`).join("\n")}
 
 КЛЮЧЕВАЯ ЦЕЛЬ КЛИЕНТА: ${data.keyGoal}
 
-Учти специфику отрасли "${data.industry}" при составлении КП. ${data.has1C ? "Особое внимание удели поддержке 1С, так как клиент использует эту систему." : ""}`;
+Учти специфику отрасли "${data.industry}" при составлении КП. ${data.has1C ? "Особое внимание удели поддержке 1С, так как клиент использует эту систему." : ""} ${data.crmUsed !== "нет" ? `Клиент использует ${crmText}, учти это при формировании решения.` : ""}`;
     },
   },
 
