@@ -78,13 +78,21 @@ export const proposalRequestSchema = z.object({
 export type ProposalRequest = z.infer<typeof proposalRequestSchema>;
 
 export interface ProposalResult {
-  title: string;
-  introduction: string;
-  problemAnalysis: string;
-  solution: string;
-  pricing: string;
-  benefits: string[];
-  conclusion: string;
+  slide1_title: string;
+  slide1_subtitle: string;
+  slide2_main_benefit: string;
+  slide2_savings_calculation: string;
+  slide3_pain_analysis: string[];
+  slide4_recommended_package: string;
+  slide4_package_reason: string;
+  slide4_monthly_cost: string;
+  slide4_yearly_cost: string;
+  slide4_crm_options: string;
+  slide5_steps: string[];
+  slide6_bonuses: string[];
+  slide6_guarantees: string[];
+  slide7_cta: string;
+  slide7_next_steps: string[];
 }
 
 // Sales Scripts Types

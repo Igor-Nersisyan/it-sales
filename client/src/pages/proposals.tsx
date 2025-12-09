@@ -109,23 +109,39 @@ export default function Proposals() {
     if (!result) return;
     
     const text = `
-${result.title}
+${result.slide1_title}
+${result.slide1_subtitle}
 
-${result.introduction}
+ГЛАВНАЯ ВЫГОДА
+${result.slide2_main_benefit}
 
-АНАЛИЗ СИТУАЦИИ
-${result.problemAnalysis}
+РАСЧЁТ ЭКОНОМИИ
+${result.slide2_savings_calculation}
 
-НАШЕ РЕШЕНИЕ
-${result.solution}
+АНАЛИЗ ПРОБЛЕМ
+${result.slide3_pain_analysis.map((p, i) => `${i + 1}. ${p}`).join("\n")}
+
+РЕКОМЕНДУЕМЫЙ ПАКЕТ: ${result.slide4_recommended_package}
+${result.slide4_package_reason}
 
 СТОИМОСТЬ
-${result.pricing}
+${result.slide4_monthly_cost} в месяц
+${result.slide4_yearly_cost} в год
+${result.slide4_crm_options ? `CRM: ${result.slide4_crm_options}` : ""}
 
-ВАШИ ВЫГОДЫ:
-${result.benefits.map((b, i) => `${i + 1}. ${b}`).join("\n")}
+ЭТАПЫ ВНЕДРЕНИЯ
+${result.slide5_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
 
-${result.conclusion}
+БОНУСЫ
+${result.slide6_bonuses.map((b, i) => `• ${b}`).join("\n")}
+
+ГАРАНТИИ
+${result.slide6_guarantees.map((g, i) => `• ${g}`).join("\n")}
+
+${result.slide7_cta}
+
+СЛЕДУЮЩИЕ ШАГИ
+${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
     `.trim();
 
     navigator.clipboard.writeText(text);
@@ -221,7 +237,7 @@ ${result.conclusion}
         }
       }
       
-      const fileName = `КП_${result.title.replace(/[^а-яА-Я0-9]/g, "_")}_${new Date().toLocaleDateString().replace(/\//g, "-")}.pdf`;
+      const fileName = `КП_${result.slide1_title.replace(/[^а-яА-Я0-9]/g, "_")}_${new Date().toLocaleDateString().replace(/\//g, "-")}.pdf`;
       pdf.save(fileName);
       
       toast({
@@ -243,8 +259,8 @@ ${result.conclusion}
     return (
       <div className="fixed inset-0 bg-background z-50 flex flex-col">
         <div className="flex items-center justify-center p-4 border-b">
-          <div className="flex items-center justify-between w-full max-w-4xl">
-            <h2 className="text-xl font-semibold">{result.title}</h2>
+          <div className="flex items-center justify-between w-full max-w-4xl gap-4">
+            <h2 className="text-xl font-semibold">{result.slide1_title}</h2>
             <div className="flex gap-2">
             <Button
               variant="outline"
@@ -288,8 +304,23 @@ ${result.conclusion}
               <div className="space-y-8" data-testid="proposal-content-fullscreen">
                 <div className="border-l-4 border-l-primary pl-6 py-2">
                   <p className="text-foreground leading-relaxed text-lg">
-                    {result.introduction}
+                    {result.slide1_subtitle}
                   </p>
+                </div>
+
+                <div className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg flex items-center justify-center">
+                      <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    </div>
+                    <h3 className="font-bold text-xl text-foreground m-0">Главная выгода</h3>
+                  </div>
+                  <p className="text-foreground leading-relaxed text-base mb-4">
+                    {result.slide2_main_benefit}
+                  </p>
+                  <div className="bg-blue-100/50 dark:bg-blue-900/20 p-4 rounded-lg">
+                    <p className="text-foreground text-sm font-medium">{result.slide2_savings_calculation}</p>
+                  </div>
                 </div>
 
                 <div className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
@@ -297,60 +328,107 @@ ${result.conclusion}
                     <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-lg flex items-center justify-center">
                       <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
                     </div>
-                    <h3 className="font-bold text-xl text-foreground m-0">Анализ ситуации</h3>
+                    <h3 className="font-bold text-xl text-foreground m-0">Анализ проблем</h3>
                   </div>
-                  <p className="text-foreground leading-relaxed text-base">
-                    {result.problemAnalysis}
-                  </p>
-                </div>
-
-                <div className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
-                  <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
-                    <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(219, 234, 254)', borderRadius: '8px', flexShrink: 0}}>
-                      <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                    </div>
-                    <h3 style={{fontWeight: 'bold', fontSize: '20px', margin: 0, display: 'flex', alignItems: 'center', height: '32px'}}>Наше решение</h3>
-                  </div>
-                  <p className="text-foreground leading-relaxed text-base">
-                    {result.solution}
-                  </p>
-                </div>
-
-                <div className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
-                  <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
-                    <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(220, 252, 231)', borderRadius: '8px', flexShrink: 0}}>
-                      <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
-                    </div>
-                    <h3 style={{fontWeight: 'bold', fontSize: '20px', margin: 0, display: 'flex', alignItems: 'center', height: '32px'}}>Стоимость</h3>
-                  </div>
-                  <p className="text-foreground leading-relaxed font-medium text-base">
-                    {result.pricing}
-                  </p>
-                </div>
-
-                <div>
-                  <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px'}}>
-                    <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgba(var(--primary), 0.1)', borderRadius: '8px', flexShrink: 0}}>
-                      <Sparkles className="h-5 w-5 text-primary" />
-                    </div>
-                    <h3 style={{fontWeight: 'bold', fontSize: '20px', margin: 0, display: 'flex', alignItems: 'center', height: '32px'}}>Ваши выгоды</h3>
-                  </div>
-                  <div className="grid gap-4">
-                    {result.benefits.map((benefit, index) => (
-                      <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 border border-accent/30">
-                        <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 'bold', fontSize: '16px', flexShrink: 0}}>
-                          {index + 1}
-                        </div>
-                        <p className="text-foreground leading-relaxed text-base">{benefit}</p>
+                  <div className="space-y-2">
+                    {result.slide3_pain_analysis.map((pain, index) => (
+                      <div key={index} className="flex items-start gap-3">
+                        <Badge variant="outline" className="shrink-0 mt-0.5">{index + 1}</Badge>
+                        <p className="text-foreground">{pain}</p>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10 p-6 rounded-lg">
-                  <p className="text-foreground leading-relaxed font-medium italic text-base">
-                    "{result.conclusion}"
+                <div className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-green-100 dark:bg-green-900/40 rounded-lg flex items-center justify-center">
+                      <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    </div>
+                    <h3 className="font-bold text-xl text-foreground m-0">{result.slide4_recommended_package}</h3>
+                  </div>
+                  <p className="text-foreground leading-relaxed text-base mb-4">
+                    {result.slide4_package_reason}
                   </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="bg-green-100/50 dark:bg-green-900/20 p-4 rounded-lg">
+                      <p className="text-sm text-muted-foreground">В месяц</p>
+                      <p className="text-lg font-bold text-foreground">{result.slide4_monthly_cost}</p>
+                    </div>
+                    <div className="bg-green-100/50 dark:bg-green-900/20 p-4 rounded-lg">
+                      <p className="text-sm text-muted-foreground">В год</p>
+                      <p className="text-lg font-bold text-foreground">{result.slide4_yearly_cost}</p>
+                    </div>
+                  </div>
+                  {result.slide4_crm_options && (
+                    <div className="mt-4 p-3 bg-green-100/30 dark:bg-green-900/10 rounded-lg">
+                      <p className="text-sm text-foreground"><strong>CRM:</strong> {result.slide4_crm_options}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-6 rounded-lg border">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <Target className="h-5 w-5 text-primary" />
+                    </div>
+                    <h3 className="font-bold text-xl text-foreground m-0">Этапы внедрения</h3>
+                  </div>
+                  <div className="space-y-3">
+                    {result.slide5_steps.map((step, index) => (
+                      <div key={index} className="flex items-center gap-4 p-3 rounded-lg bg-accent/30">
+                        <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm shrink-0">
+                          {index + 1}
+                        </div>
+                        <p className="text-foreground">{step}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="p-6 rounded-lg border bg-gradient-to-r from-purple-50 to-purple-50/0 dark:from-purple-950/20 dark:to-purple-950/0 border-purple-200/50 dark:border-purple-900/30">
+                    <div className="flex items-center gap-3 mb-4">
+                      <Sparkles className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                      <h3 className="font-bold text-lg text-foreground m-0">Бонусы</h3>
+                    </div>
+                    <div className="space-y-2">
+                      {result.slide6_bonuses.map((bonus, index) => (
+                        <div key={index} className="flex items-start gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-purple-600 dark:text-purple-400 mt-0.5 shrink-0" />
+                          <p className="text-foreground text-sm">{bonus}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="p-6 rounded-lg border bg-gradient-to-r from-amber-50 to-amber-50/0 dark:from-amber-950/20 dark:to-amber-950/0 border-amber-200/50 dark:border-amber-900/30">
+                    <div className="flex items-center gap-3 mb-4">
+                      <CheckCircle2 className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                      <h3 className="font-bold text-lg text-foreground m-0">Гарантии</h3>
+                    </div>
+                    <div className="space-y-2">
+                      {result.slide6_guarantees.map((guarantee, index) => (
+                        <div key={index} className="flex items-start gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                          <p className="text-foreground text-sm">{guarantee}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10 p-6 rounded-lg">
+                  <p className="text-foreground leading-relaxed font-bold text-lg mb-4">
+                    {result.slide7_cta}
+                  </p>
+                  <div className="space-y-2">
+                    {result.slide7_next_steps.map((step, index) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <Badge variant="secondary" className="shrink-0">{index + 1}</Badge>
+                        <p className="text-foreground">{step}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </ScrollArea>
@@ -783,10 +861,10 @@ ${result.conclusion}
               <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
                 <div>
                   <CardTitle className="text-xl" data-testid="proposal-title">
-                    {result.title}
+                    {result.slide1_title}
                   </CardTitle>
                   <CardDescription>
-                    Готовое коммерческое предложение
+                    {result.slide1_subtitle}
                   </CardDescription>
                 </div>
                 <div className="flex gap-2">
@@ -829,63 +907,121 @@ ${result.conclusion}
               <CardContent className="p-6">
                 <ScrollArea className="h-[600px] pr-4">
                   <div ref={pdfContentRef} className="space-y-6" data-testid="proposal-content">
-                    <div data-pdf-section className="border-l-4 border-l-primary pl-4 py-2 bg-white dark:bg-background">
-                      <p className="text-muted-foreground leading-relaxed">
-                        {result.introduction}
+                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
+                      <div className="flex items-center gap-2 mb-3">
+                        <TrendingUp className="h-5 w-5 text-blue-500" />
+                        <h3 className="font-semibold text-lg">Главная выгода</h3>
+                      </div>
+                      <p className="text-muted-foreground leading-relaxed mb-3">
+                        {result.slide2_main_benefit}
                       </p>
+                      <div className="bg-blue-50 dark:bg-blue-950/20 p-3 rounded-lg">
+                        <p className="text-sm font-medium text-foreground">{result.slide2_savings_calculation}</p>
+                      </div>
                     </div>
 
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
                       <div className="flex items-center gap-2 mb-3">
                         <AlertCircle className="h-5 w-5 text-red-500" />
-                        <h3 className="font-semibold text-lg">Анализ ситуации</h3>
+                        <h3 className="font-semibold text-lg">Анализ проблем</h3>
                       </div>
-                      <p className="text-muted-foreground leading-relaxed">
-                        {result.problemAnalysis}
-                      </p>
-                    </div>
-
-                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
-                      <div className="flex items-center gap-2 mb-3">
-                        <TrendingUp className="h-5 w-5 text-blue-500" />
-                        <h3 className="font-semibold text-lg">Наше решение</h3>
-                      </div>
-                      <p className="text-muted-foreground leading-relaxed">
-                        {result.solution}
-                      </p>
-                    </div>
-
-                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
-                      <div className="flex items-center gap-2 mb-3">
-                        <CheckCircle2 className="h-5 w-5 text-green-500" />
-                        <h3 className="font-semibold text-lg">Стоимость</h3>
-                      </div>
-                      <p className="text-muted-foreground leading-relaxed font-medium">
-                        {result.pricing}
-                      </p>
-                    </div>
-
-                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
-                      <div className="flex items-center gap-2 mb-3">
-                        <Sparkles className="h-5 w-5 text-primary" />
-                        <h3 className="font-semibold text-lg">Ваши выгоды</h3>
-                      </div>
-                      <div className="grid gap-2">
-                        {result.benefits.map((benefit, index) => (
+                      <div className="space-y-2">
+                        {result.slide3_pain_analysis.map((pain, index) => (
                           <div key={index} className="flex items-start gap-3">
-                            <Badge variant="outline" className="shrink-0 mt-0.5">
-                              {index + 1}
-                            </Badge>
-                            <p className="text-muted-foreground">{benefit}</p>
+                            <Badge variant="outline" className="shrink-0 mt-0.5">{index + 1}</Badge>
+                            <p className="text-muted-foreground">{pain}</p>
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    <div data-pdf-section className="bg-white dark:bg-background border-l-4 border-l-primary bg-primary/5 p-4 rounded-lg">
-                      <p className="text-muted-foreground leading-relaxed font-medium italic">
-                        "{result.conclusion}"
+                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
+                      <div className="flex items-center gap-2 mb-3">
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                        <h3 className="font-semibold text-lg">{result.slide4_recommended_package}</h3>
+                      </div>
+                      <p className="text-muted-foreground leading-relaxed mb-3">
+                        {result.slide4_package_reason}
                       </p>
+                      <div className="grid gap-2 sm:grid-cols-2 mb-3">
+                        <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded-lg">
+                          <p className="text-xs text-muted-foreground">В месяц</p>
+                          <p className="font-bold text-foreground">{result.slide4_monthly_cost}</p>
+                        </div>
+                        <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded-lg">
+                          <p className="text-xs text-muted-foreground">В год</p>
+                          <p className="font-bold text-foreground">{result.slide4_yearly_cost}</p>
+                        </div>
+                      </div>
+                      {result.slide4_crm_options && (
+                        <div className="bg-green-50/50 dark:bg-green-950/10 p-2 rounded-lg">
+                          <p className="text-sm text-muted-foreground"><strong>CRM:</strong> {result.slide4_crm_options}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Target className="h-5 w-5 text-primary" />
+                        <h3 className="font-semibold text-lg">Этапы внедрения</h3>
+                      </div>
+                      <div className="space-y-2">
+                        {result.slide5_steps.map((step, index) => (
+                          <div key={index} className="flex items-center gap-3 p-2 rounded-lg bg-accent/30">
+                            <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0">
+                              {index + 1}
+                            </div>
+                            <p className="text-muted-foreground text-sm">{step}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <div className="flex items-center gap-2 mb-3">
+                            <Sparkles className="h-5 w-5 text-purple-500" />
+                            <h3 className="font-semibold text-lg">Бонусы</h3>
+                          </div>
+                          <div className="space-y-1">
+                            {result.slide6_bonuses.map((bonus, index) => (
+                              <div key={index} className="flex items-start gap-2">
+                                <CheckCircle2 className="h-4 w-4 text-purple-500 mt-0.5 shrink-0" />
+                                <p className="text-muted-foreground text-sm">{bonus}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 mb-3">
+                            <CheckCircle2 className="h-5 w-5 text-amber-500" />
+                            <h3 className="font-semibold text-lg">Гарантии</h3>
+                          </div>
+                          <div className="space-y-1">
+                            {result.slide6_guarantees.map((guarantee, index) => (
+                              <div key={index} className="flex items-start gap-2">
+                                <CheckCircle2 className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+                                <p className="text-muted-foreground text-sm">{guarantee}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div data-pdf-section className="bg-white dark:bg-background border-l-4 border-l-primary bg-primary/5 p-4 rounded-lg">
+                      <p className="text-foreground leading-relaxed font-bold mb-3">
+                        {result.slide7_cta}
+                      </p>
+                      <div className="space-y-1">
+                        {result.slide7_next_steps.map((step, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <Badge variant="secondary" className="shrink-0">{index + 1}</Badge>
+                            <p className="text-muted-foreground text-sm">{step}</p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </ScrollArea>
