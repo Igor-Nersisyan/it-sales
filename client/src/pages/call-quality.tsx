@@ -32,7 +32,10 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { CallAnalysisResult, AnalysisChatResponse } from "@shared/schema";
+import type { CallAnalysisResult, AnalysisChatResponse, ChecklistConfig } from "@shared/schema";
+import { DEFAULT_CHECKLIST_CONFIG } from "@shared/schema";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Settings, Plus, Trash2 } from "lucide-react";
 
 const SPEAKER_COLORS = [
   { name: "bg-blue-100 dark:bg-blue-950", text: "text-blue-900 dark:text-blue-100", border: "border-blue-300 dark:border-blue-700" },
@@ -111,8 +114,42 @@ export default function CallQuality() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const chatScrollRef = useRef<HTMLDivElement>(null);
 
+  const [checklistConfig, setChecklistConfig] = useState<ChecklistConfig[]>(() => {
+    const saved = localStorage.getItem('callAnalysisChecklist');
+    return saved ? JSON.parse(saved) : DEFAULT_CHECKLIST_CONFIG;
+  });
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [newItemLabel, setNewItemLabel] = useState("");
+  const [newItemDescription, setNewItemDescription] = useState("");
+
+  const saveChecklistConfig = useCallback((config: ChecklistConfig[]) => {
+    setChecklistConfig(config);
+    localStorage.setItem('callAnalysisChecklist', JSON.stringify(config));
+  }, []);
+
+  const addChecklistItem = useCallback(() => {
+    if (!newItemLabel.trim()) return;
+    const key = `custom_${Date.now()}`;
+    const newItem: ChecklistConfig = {
+      key,
+      label: newItemLabel.trim(),
+      description: newItemDescription.trim() || newItemLabel.trim(),
+    };
+    saveChecklistConfig([...checklistConfig, newItem]);
+    setNewItemLabel("");
+    setNewItemDescription("");
+  }, [newItemLabel, newItemDescription, checklistConfig, saveChecklistConfig]);
+
+  const removeChecklistItem = useCallback((key: string) => {
+    saveChecklistConfig(checklistConfig.filter(item => item.key !== key));
+  }, [checklistConfig, saveChecklistConfig]);
+
+  const resetChecklistConfig = useCallback(() => {
+    saveChecklistConfig(DEFAULT_CHECKLIST_CONFIG);
+  }, [saveChecklistConfig]);
+
   const analysisMutation = useMutation({
-    mutationFn: async (data: { content: string; type: "text" | "audio" }) => {
+    mutationFn: async (data: { content: string; type: "text" | "audio"; customChecklist?: ChecklistConfig[] }) => {
       const response = await apiRequest("POST", "/api/analyze-call", data);
       return await response.json() as CallAnalysisResult;
     },
@@ -232,7 +269,7 @@ export default function CallQuality() {
   const handleAnalyze = () => {
     if (content.trim()) {
       setExpandedItems(new Set());
-      analysisMutation.mutate({ content, type: "text" });
+      analysisMutation.mutate({ content, type: "text", customChecklist: checklistConfig });
     }
   };
 
@@ -287,13 +324,7 @@ export default function CallQuality() {
 
   const result = analysisMutation.data;
 
-  const checklistItems = [
-    { key: "greeting", label: "Приветствие и представление" },
-    { key: "needsIdentification", label: "Выявление потребностей клиента" },
-    { key: "serverNeeds", label: "Уточнение потребности в серверах" },
-    { key: "objectionHandling", label: "Отработка возражений" },
-    { key: "closingAttempt", label: "Попытка закрытия сделки" },
-  ] as const;
+  const checklistItems = checklistConfig;
 
   const exportToPdf = useCallback(async () => {
     if (!result || !content) return;
@@ -355,6 +386,7 @@ export default function CallQuality() {
           <h2 style="font-size: 16px; font-weight: bold; margin-bottom: 12px; border-bottom: 1px solid #ddd; padding-bottom: 6px;">Чек-лист критериев</h2>
           ${checklistItems.map(item => {
             const itemData = result.checklist[item.key];
+            if (!itemData) return '';
             return `
               <div style="margin-bottom: 10px; padding: 6px; border-left: 3px solid ${itemData.passed ? "#22c55e" : "#ef4444"};">
                 <div style="font-weight: bold; margin-bottom: 2px;">${item.label}</div>
@@ -678,6 +710,82 @@ export default function CallQuality() {
               </div>
             </CardContent>
           </Card>
+
+          <Collapsible open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+            <Card>
+              <CollapsibleTrigger asChild>
+                <CardHeader className="cursor-pointer hover-elevate">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Settings className="h-4 w-4" />
+                    Настройка чек-листа
+                    <ChevronDown className={`h-4 w-4 ml-auto transition-transform ${isSettingsOpen ? 'rotate-180' : ''}`} />
+                  </CardTitle>
+                  <CardDescription>
+                    Настройте критерии для анализа звонков
+                  </CardDescription>
+                </CardHeader>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <CardContent className="space-y-4 pt-0">
+                  <div className="space-y-2">
+                    {checklistConfig.map((item) => (
+                      <div key={item.key} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{item.label}</p>
+                          <p className="text-xs text-muted-foreground truncate">{item.description}</p>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7 shrink-0"
+                          onClick={() => removeChecklistItem(item.key)}
+                          data-testid={`remove-checklist-${item.key}`}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <Separator />
+                  
+                  <div className="space-y-2">
+                    <Input
+                      placeholder="Название критерия"
+                      value={newItemLabel}
+                      onChange={(e) => setNewItemLabel(e.target.value)}
+                      data-testid="new-checklist-label"
+                    />
+                    <Input
+                      placeholder="Описание (что проверять)"
+                      value={newItemDescription}
+                      onChange={(e) => setNewItemDescription(e.target.value)}
+                      data-testid="new-checklist-description"
+                    />
+                    <Button
+                      onClick={addChecklistItem}
+                      disabled={!newItemLabel.trim()}
+                      className="w-full"
+                      variant="outline"
+                      data-testid="add-checklist-item"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Добавить критерий
+                    </Button>
+                  </div>
+                  
+                  <Button
+                    onClick={resetChecklistConfig}
+                    variant="ghost"
+                    className="w-full text-muted-foreground"
+                    data-testid="reset-checklist"
+                  >
+                    Сбросить к стандартным
+                  </Button>
+                </CardContent>
+              </CollapsibleContent>
+            </Card>
+          </Collapsible>
         </div>
 
         <div className="flex-1 flex flex-col gap-6 overflow-y-auto">
@@ -755,8 +863,8 @@ export default function CallQuality() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-6">
-                      <p className="text-muted-foreground" data-testid="analysis-feedback">
+                    <div className="space-y-6 overflow-hidden">
+                      <p className="text-muted-foreground break-words whitespace-pre-wrap" data-testid="analysis-feedback">
                         {result.feedback}
                       </p>
 
@@ -767,6 +875,7 @@ export default function CallQuality() {
                     <div className="space-y-2" data-testid="analysis-checklist">
                       {checklistItems.map((item) => {
                         const itemData = result.checklist[item.key];
+                        if (!itemData) return null;
                         const isExpanded = expandedItems.has(item.key);
                         return (
                           <div
@@ -779,7 +888,7 @@ export default function CallQuality() {
                               data-testid={`checklist-item-${item.key}`}
                             >
                               <div className="flex items-center gap-3 flex-1 min-w-0">
-                                <span className="text-sm flex-1">{item.label}</span>
+                                <span className="text-sm flex-1 break-words">{item.label}</span>
                               </div>
                               <div className="flex items-center gap-2 shrink-0">
                                 <Badge variant={itemData.passed ? "default" : "secondary"} className="flex items-center gap-1">
@@ -794,7 +903,7 @@ export default function CallQuality() {
                             </button>
                             {isExpanded && itemData.comment && (
                               <div className="px-3 pb-3 pt-0 border-t border-muted-foreground/10 bg-muted/30">
-                                <p className="text-sm text-muted-foreground">{itemData.comment}</p>
+                                <p className="text-sm text-muted-foreground break-words whitespace-pre-wrap">{itemData.comment}</p>
                               </div>
                             )}
                           </div>
@@ -815,7 +924,7 @@ export default function CallQuality() {
                         {result.strengths.map((item, i) => (
                           <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
                             <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 mt-0.5" />
-                            <span>{item}</span>
+                            <span className="break-words">{item}</span>
                           </li>
                         ))}
                       </ul>
@@ -830,7 +939,7 @@ export default function CallQuality() {
                         {result.improvements.map((item, i) => (
                           <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
                             <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-                            <span>{item}</span>
+                            <span className="break-words">{item}</span>
                           </li>
                         ))}
                       </ul>
@@ -849,7 +958,7 @@ export default function CallQuality() {
                           {result.detailedAnalysis.keyMoments.map((moment, i) => (
                             <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
                               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">{i + 1}</span>
-                              <span>{moment}</span>
+                              <span className="break-words">{moment}</span>
                             </li>
                           ))}
                         </ul>
@@ -869,7 +978,7 @@ export default function CallQuality() {
                           {result.detailedAnalysis.missedOpportunities.map((item, i) => (
                             <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
                               <XCircle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-                              <span>{item}</span>
+                              <span className="break-words">{item}</span>
                             </li>
                           ))}
                         </ul>
@@ -889,7 +998,7 @@ export default function CallQuality() {
                           {result.detailedAnalysis.recommendations.map((rec, i) => (
                             <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
                               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-500/10 text-green-600 dark:text-green-400 text-xs font-bold shrink-0">{i + 1}</span>
-                              <span>{rec}</span>
+                              <span className="break-words">{rec}</span>
                             </li>
                           ))}
                         </ul>
