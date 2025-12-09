@@ -52,13 +52,21 @@ const createDefaultCallAnalysis = (checklistConfig: ChecklistConfig[]): CallAnal
 };
 
 const defaultProposal: ProposalResult = {
-  title: "Коммерческое предложение",
-  introduction: "Благодарим за интерес к нашим услугам.",
-  problemAnalysis: "Мы понимаем ваши потребности в IT-обслуживании.",
-  solution: "Предлагаем комплексное IT-обслуживание.",
-  pricing: "Стоимость рассчитывается индивидуально.",
-  benefits: ["Профессиональная поддержка", "Экономия времени", "Надёжность"],
-  conclusion: "Свяжитесь с нами для обсуждения деталей.",
+  slide1_title: "Коммерческое предложение",
+  slide1_subtitle: "IT-Гарант — Ваш надёжный IT-партнёр",
+  slide2_main_benefit: "Экономия до 60% на IT-обслуживании",
+  slide2_savings_calculation: "Стоимость рассчитывается индивидуально",
+  slide3_pain_analysis: ["Анализ IT-проблем вашей компании"],
+  slide4_recommended_package: "Оптимальный пакет",
+  slide4_package_reason: "Рекомендуем на основе ваших потребностей",
+  slide4_monthly_cost: "По запросу",
+  slide4_yearly_cost: "По запросу",
+  slide4_crm_options: "",
+  slide5_steps: ["Аудит инфраструктуры", "Составление плана", "Внедрение", "Поддержка"],
+  slide6_bonuses: ["Бесплатный IT-аудит", "Скидка при годовом контракте"],
+  slide6_guarantees: ["SLA 99.5%", "Время реакции до 15 минут"],
+  slide7_cta: "Свяжитесь с нами для обсуждения деталей!",
+  slide7_next_steps: ["Позвоните нам", "Оставьте заявку на сайте"],
 };
 
 const defaultScript: ScriptResult = {
@@ -242,13 +250,21 @@ export async function registerRoutes(
       const rawResult = parseJsonSafe(jsonStr, {});
       
       const result: ProposalResult = {
-        title: String(rawResult.title || `Коммерческое предложение для ${parsed.data.companyName}`),
-        introduction: String(rawResult.introduction || defaultProposal.introduction),
-        problemAnalysis: String(rawResult.problemAnalysis || defaultProposal.problemAnalysis),
-        solution: String(rawResult.solution || defaultProposal.solution),
-        pricing: String(rawResult.pricing || defaultProposal.pricing),
-        benefits: Array.isArray(rawResult.benefits) ? rawResult.benefits.map(String) : defaultProposal.benefits,
-        conclusion: String(rawResult.conclusion || defaultProposal.conclusion),
+        slide1_title: String(rawResult.slide1_title || `ИТ-аутсорсинг для ${parsed.data.companyName}`),
+        slide1_subtitle: String(rawResult.slide1_subtitle || defaultProposal.slide1_subtitle),
+        slide2_main_benefit: String(rawResult.slide2_main_benefit || defaultProposal.slide2_main_benefit),
+        slide2_savings_calculation: String(rawResult.slide2_savings_calculation || defaultProposal.slide2_savings_calculation),
+        slide3_pain_analysis: Array.isArray(rawResult.slide3_pain_analysis) ? rawResult.slide3_pain_analysis.map(String) : defaultProposal.slide3_pain_analysis,
+        slide4_recommended_package: String(rawResult.slide4_recommended_package || defaultProposal.slide4_recommended_package),
+        slide4_package_reason: String(rawResult.slide4_package_reason || defaultProposal.slide4_package_reason),
+        slide4_monthly_cost: String(rawResult.slide4_monthly_cost || defaultProposal.slide4_monthly_cost),
+        slide4_yearly_cost: String(rawResult.slide4_yearly_cost || defaultProposal.slide4_yearly_cost),
+        slide4_crm_options: String(rawResult.slide4_crm_options || ""),
+        slide5_steps: Array.isArray(rawResult.slide5_steps) ? rawResult.slide5_steps.map(String) : defaultProposal.slide5_steps,
+        slide6_bonuses: Array.isArray(rawResult.slide6_bonuses) ? rawResult.slide6_bonuses.map(String) : defaultProposal.slide6_bonuses,
+        slide6_guarantees: Array.isArray(rawResult.slide6_guarantees) ? rawResult.slide6_guarantees.map(String) : defaultProposal.slide6_guarantees,
+        slide7_cta: String(rawResult.slide7_cta || defaultProposal.slide7_cta),
+        slide7_next_steps: Array.isArray(rawResult.slide7_next_steps) ? rawResult.slide7_next_steps.map(String) : defaultProposal.slide7_next_steps,
       };
 
       res.json(result);
