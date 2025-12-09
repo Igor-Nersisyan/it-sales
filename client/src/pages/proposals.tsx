@@ -909,7 +909,7 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                   <div ref={pdfContentRef} className="space-y-6" data-testid="proposal-content">
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
                       <h3 className="font-semibold text-lg mb-3">
-                        <TrendingUp style={{ width: '20px', height: '20px', display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '8px' }} className="text-blue-500" />
+                        <TrendingUp className="h-5 w-5 text-blue-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
                         Главная выгода
                       </h3>
                       <p className="text-muted-foreground leading-relaxed mb-3">
@@ -922,7 +922,7 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
 
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
                       <h3 className="font-semibold text-lg mb-3">
-                        <AlertCircle style={{ width: '20px', height: '20px', display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '8px' }} className="text-red-500" />
+                        <AlertCircle className="h-5 w-5 text-red-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
                         Анализ проблем
                       </h3>
                       <div className="space-y-2">
@@ -937,7 +937,7 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
 
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
                       <h3 className="font-semibold text-lg mb-3">
-                        <CheckCircle2 style={{ width: '20px', height: '20px', display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '8px' }} className="text-green-500" />
+                        <CheckCircle2 className="h-5 w-5 text-green-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
                         {result.slide4_recommended_package}
                       </h3>
                       <p className="text-muted-foreground leading-relaxed mb-3">
@@ -962,15 +962,15 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
 
                     <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
                       <h3 className="font-semibold text-lg mb-3">
-                        <Target style={{ width: '20px', height: '20px', display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '8px' }} className="text-primary" />
+                        <Target className="h-5 w-5 text-primary inline-block mr-2" style={{ verticalAlign: '-3px' }} />
                         Этапы внедрения
                       </h3>
                       <div className="space-y-2">
                         {result.slide5_steps.map((step, index) => (
                           <div key={index} className="p-2 rounded-lg bg-accent/30">
                             <span 
-                              style={{ width: '24px', height: '24px', lineHeight: '24px', display: 'inline-block', textAlign: 'center', verticalAlign: 'middle', borderRadius: '50%', marginRight: '12px' }}
-                              className="bg-primary text-primary-foreground font-bold text-xs"
+                              className="w-6 h-6 rounded-full bg-primary text-primary-foreground inline-block text-center font-bold text-xs mr-3" 
+                              style={{ lineHeight: '24px', verticalAlign: 'middle' }}
                             >
                               {index + 1}
                             </span>
@@ -984,13 +984,13 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                           <h3 className="font-semibold text-lg mb-3">
-                            <Sparkles style={{ width: '20px', height: '20px', display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '8px' }} className="text-purple-500" />
+                            <Sparkles className="h-5 w-5 text-purple-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
                             Бонусы
                           </h3>
                           <div className="space-y-2">
                             {result.slide6_bonuses.map((bonus, index) => (
                               <p key={index} className="text-muted-foreground text-sm">
-                                <CheckCircle2 style={{ width: '16px', height: '16px', display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '8px' }} className="text-purple-500" />
+                                <CheckCircle2 className="h-4 w-4 text-purple-500 inline-block mr-2" style={{ verticalAlign: '-2px' }} />
                                 {bonus}
                               </p>
                             ))}
@@ -998,13 +998,13 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                         </div>
                         <div>
                           <h3 className="font-semibold text-lg mb-3">
-                            <CheckCircle2 style={{ width: '20px', height: '20px', display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '8px' }} className="text-amber-500" />
+                            <CheckCircle2 className="h-5 w-5 text-amber-500 inline-block mr-2" style={{ verticalAlign: '-3px' }} />
                             Гарантии
                           </h3>
                           <div className="space-y-2">
                             {result.slide6_guarantees.map((guarantee, index) => (
                               <p key={index} className="text-muted-foreground text-sm">
-                                <CheckCircle2 style={{ width: '16px', height: '16px', display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '8px' }} className="text-amber-500" />
+                                <CheckCircle2 className="h-4 w-4 text-amber-500 inline-block mr-2" style={{ verticalAlign: '-2px' }} />
                                 {guarantee}
                               </p>
                             ))}
@@ -1021,12 +1021,12 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                         {result.slide7_next_steps.map((step, index) => (
                           <p key={index} className="text-muted-foreground text-sm">
                             <span 
-                              style={{ width: '20px', height: '20px', lineHeight: '20px', display: 'inline-block', textAlign: 'center', verticalAlign: 'text-bottom', borderRadius: '4px', marginRight: '8px' }}
-                              className="text-xs font-medium bg-secondary text-secondary-foreground"
+                              className="w-5 h-5 rounded text-xs font-medium bg-secondary text-secondary-foreground inline-block text-center mr-2" 
+                              style={{ lineHeight: '20px', verticalAlign: 'middle' }}
                             >
                               {index + 1}
                             </span>
-                            {step}
+                            <span style={{ verticalAlign: 'middle' }}>{step}</span>
                           </p>
                         ))}
                       </div>
