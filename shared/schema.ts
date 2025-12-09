@@ -49,11 +49,15 @@ export interface AnalysisChatResponse {
 
 // Proposal Generator Types
 export const proposalRequestSchema = z.object({
-  companyName: z.string().min(1, "Company name is required"),
-  computerCount: z.union([z.number().min(1, "At least 1 computer required"), z.literal("unknown")]),
-  serverCount: z.union([z.number().min(0, "Server count must be 0 or more"), z.literal("unknown")]),
-  painPoints: z.string().min(10, "Please describe the pain points"),
-  mustMention: z.string().optional(),
+  companyName: z.string().min(1, "Укажите название компании"),
+  industry: z.string().min(1, "Укажите отрасль"),
+  staffCount: z.union([z.number().min(1, "Минимум 1 сотрудник"), z.literal("unknown")]),
+  computerCount: z.union([z.number().min(1, "Минимум 1 компьютер"), z.literal("unknown")]),
+  serverCount: z.union([z.number().min(0, "Серверов не может быть меньше 0"), z.literal("unknown")]),
+  has1C: z.boolean(),
+  painPoints: z.array(z.string()).min(1, "Укажите хотя бы одну проблему"),
+  desiredBudget: z.string().optional(),
+  keyGoal: z.string().min(1, "Укажите ключевую цель"),
 });
 
 export type ProposalRequest = z.infer<typeof proposalRequestSchema>;

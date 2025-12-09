@@ -6,10 +6,10 @@ import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
 import {
   Form,
   FormControl,
@@ -33,7 +33,13 @@ import {
   Maximize2,
   X,
   Download,
-  TrendingUp
+  TrendingUp,
+  Users,
+  Briefcase,
+  Target,
+  Wallet,
+  Plus,
+  Trash2
 } from "lucide-react";
 import { proposalRequestSchema, type ProposalRequest, type ProposalResult } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -43,22 +49,41 @@ import jsPDF from "jspdf";
 export default function Proposals() {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
+  const [staffUnknown, setStaffUnknown] = useState(false);
   const [computerUnknown, setComputerUnknown] = useState(false);
   const [serverUnknown, setServerUnknown] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [newPainPoint, setNewPainPoint] = useState("");
   const pdfContentRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<ProposalRequest>({
     resolver: zodResolver(proposalRequestSchema),
     defaultValues: {
       companyName: "",
-      computerCount: 10,
-      serverCount: 1,
-      painPoints: "",
-      mustMention: "",
+      industry: "",
+      staffCount: 25,
+      computerCount: 28,
+      serverCount: 2,
+      has1C: true,
+      painPoints: [],
+      desiredBudget: "",
+      keyGoal: "",
     },
   });
+
+  const painPoints = form.watch("painPoints");
+
+  const addPainPoint = () => {
+    if (newPainPoint.trim()) {
+      form.setValue("painPoints", [...painPoints, newPainPoint.trim()]);
+      setNewPainPoint("");
+    }
+  };
+
+  const removePainPoint = (index: number) => {
+    form.setValue("painPoints", painPoints.filter((_, i) => i !== index));
+  };
 
   const proposalMutation = useMutation({
     mutationFn: async (data: ProposalRequest) => {
@@ -254,14 +279,12 @@ ${result.conclusion}
           <div className="p-8 max-w-4xl w-full">
             <ScrollArea className="h-full pr-4">
               <div className="space-y-8" data-testid="proposal-content-fullscreen">
-                {/* Introduction */}
                 <div className="border-l-4 border-l-primary pl-6 py-2">
                   <p className="text-foreground leading-relaxed text-lg">
                     {result.introduction}
                   </p>
                 </div>
 
-                {/* Problem Analysis Section */}
                 <div className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="p-2 bg-red-100 dark:bg-red-900/40 rounded-lg flex items-center justify-center">
@@ -274,7 +297,6 @@ ${result.conclusion}
                   </p>
                 </div>
 
-                {/* Solution Section */}
                 <div className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
                   <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
                     <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(219, 234, 254)', borderRadius: '8px', flexShrink: 0}}>
@@ -287,7 +309,6 @@ ${result.conclusion}
                   </p>
                 </div>
 
-                {/* Pricing Section */}
                 <div className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
                   <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
                     <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(220, 252, 231)', borderRadius: '8px', flexShrink: 0}}>
@@ -300,7 +321,6 @@ ${result.conclusion}
                   </p>
                 </div>
 
-                {/* Benefits Section */}
                 <div>
                   <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px'}}>
                     <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgba(var(--primary), 0.1)', borderRadius: '8px', flexShrink: 0}}>
@@ -320,7 +340,6 @@ ${result.conclusion}
                   </div>
                 </div>
 
-                {/* Conclusion */}
                 <div className="border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10 p-6 rounded-lg">
                   <p className="text-foreground leading-relaxed font-medium italic text-base">
                     "{result.conclusion}"
@@ -368,7 +387,7 @@ ${result.conclusion}
                         </FormLabel>
                         <FormControl>
                           <Input 
-                            placeholder='ООО "Ромашка"' 
+                            placeholder='ООО "Рога и копыта"' 
                             {...field} 
                             data-testid="input-company-name"
                           />
@@ -378,7 +397,72 @@ ${result.conclusion}
                     )}
                   />
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="industry"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Briefcase className="h-4 w-4" />
+                          Отрасль
+                        </FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="оптовая торговля, производство, услуги..." 
+                            {...field} 
+                            data-testid="input-industry"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <FormField
+                      control={form.control}
+                      name="staffCount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center gap-2">
+                            <Users className="h-4 w-4" />
+                            Сотрудники
+                          </FormLabel>
+                          <FormControl>
+                            <div className="flex gap-2">
+                              {staffUnknown ? (
+                                <div className="flex-1 flex items-center px-3 bg-muted rounded-md text-sm">
+                                  ?
+                                </div>
+                              ) : (
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  {...field}
+                                  value={typeof field.value === "number" ? field.value : ""}
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                                  data-testid="input-staff-count"
+                                />
+                              )}
+                              <Button
+                                type="button"
+                                variant={staffUnknown ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => {
+                                  setStaffUnknown(!staffUnknown);
+                                  field.onChange(staffUnknown ? 25 : "unknown");
+                                }}
+                                data-testid="toggle-staff-unknown"
+                              >
+                                ?
+                              </Button>
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
                     <FormField
                       control={form.control}
                       name="computerCount"
@@ -386,13 +470,13 @@ ${result.conclusion}
                         <FormItem>
                           <FormLabel className="flex items-center gap-2">
                             <Monitor className="h-4 w-4" />
-                            Компьютеры
+                            ПК
                           </FormLabel>
                           <FormControl>
                             <div className="flex gap-2">
                               {computerUnknown ? (
                                 <div className="flex-1 flex items-center px-3 bg-muted rounded-md text-sm">
-                                  Неизвестно
+                                  ?
                                 </div>
                               ) : (
                                 <Input
@@ -410,7 +494,7 @@ ${result.conclusion}
                                 size="sm"
                                 onClick={() => {
                                   setComputerUnknown(!computerUnknown);
-                                  field.onChange(computerUnknown ? 10 : "unknown");
+                                  field.onChange(computerUnknown ? 28 : "unknown");
                                 }}
                                 data-testid="toggle-computer-unknown"
                               >
@@ -436,7 +520,7 @@ ${result.conclusion}
                             <div className="flex gap-2">
                               {serverUnknown ? (
                                 <div className="flex-1 flex items-center px-3 bg-muted rounded-md text-sm">
-                                  Неизвестно
+                                  ?
                                 </div>
                               ) : (
                                 <Input
@@ -454,7 +538,7 @@ ${result.conclusion}
                                 size="sm"
                                 onClick={() => {
                                   setServerUnknown(!serverUnknown);
-                                  field.onChange(serverUnknown ? 1 : "unknown");
+                                  field.onChange(serverUnknown ? 2 : "unknown");
                                 }}
                                 data-testid="toggle-server-unknown"
                               >
@@ -470,23 +554,85 @@ ${result.conclusion}
 
                   <FormField
                     control={form.control}
-                    name="painPoints"
+                    name="has1C"
                     render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Используют 1С</FormLabel>
+                          <FormDescription>
+                            Клиент работает с 1С:Предприятие
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="switch-has-1c"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="painPoints"
+                    render={() => (
                       <FormItem>
                         <FormLabel className="flex items-center gap-2">
                           <AlertCircle className="h-4 w-4" />
-                          Основные боли клиента
+                          IT-проблемы клиента
                         </FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Опишите текущие проблемы клиента с IT...&#10;&#10;Например: частые сбои 1С, медленный интернет, нет бэкапов данных"
-                            className="min-h-32 resize-none"
-                            {...field}
-                            data-testid="input-pain-points"
-                          />
-                        </FormControl>
+                        <div className="space-y-3">
+                          <div className="flex gap-2">
+                            <Input
+                              placeholder="медленный интернет, 1С тормозит..."
+                              value={newPainPoint}
+                              onChange={(e) => setNewPainPoint(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  addPainPoint();
+                                }
+                              }}
+                              data-testid="input-new-pain-point"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={addPainPoint}
+                              data-testid="button-add-pain-point"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          {painPoints.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {painPoints.map((point, index) => (
+                                <Badge 
+                                  key={index} 
+                                  variant="secondary"
+                                  className="flex items-center gap-1 pr-1"
+                                >
+                                  {point}
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-4 w-4 p-0 hover:bg-transparent"
+                                    onClick={() => removePainPoint(index)}
+                                    data-testid={`button-remove-pain-point-${index}`}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                         <FormDescription>
-                          Чем подробнее, тем лучше будет КП
+                          Добавьте проблемы по одной, нажимая Enter или +
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -495,21 +641,47 @@ ${result.conclusion}
 
                   <FormField
                     control={form.control}
-                    name="mustMention"
+                    name="desiredBudget"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className="flex items-center gap-2">
-                          <Sparkles className="h-4 w-4" />
-                          Что обязательно упомянуть
+                          <Wallet className="h-4 w-4" />
+                          Желаемый бюджет
                         </FormLabel>
                         <FormControl>
-                          <Textarea
-                            placeholder="Перечислите, что важно включить в КП...&#10;&#10;Например: наши преимущества, условия обслуживания, гарантии, SLA"
-                            className="min-h-24 resize-none"
-                            {...field}
-                            data-testid="input-must-mention"
+                          <Input 
+                            placeholder="не указан, до 50 000 руб/мес..." 
+                            {...field} 
+                            data-testid="input-budget"
                           />
                         </FormControl>
+                        <FormDescription>
+                          Оставьте пустым, если неизвестно
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="keyGoal"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Target className="h-4 w-4" />
+                          Ключевая цель клиента
+                        </FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="стабильность, чтобы не было простоев" 
+                            {...field} 
+                            data-testid="input-key-goal"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Что главное для клиента?
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -559,19 +731,25 @@ ${result.conclusion}
               <CardContent className="p-6">
                 <div className="flex items-center gap-3 text-destructive">
                   <AlertCircle className="h-5 w-5" />
-                  <p>Ошибка при генерации. Попробуйте ещё раз.</p>
+                  <div>
+                    <p className="font-medium">Ошибка генерации</p>
+                    <p className="text-sm">Не удалось создать КП. Попробуйте ещё раз.</p>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           )}
 
-          {result && (
+          {result && !proposalMutation.isPending && (
             <Card>
-              <CardHeader className="flex flex-row items-start justify-between gap-4">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
                 <div>
                   <CardTitle className="text-xl" data-testid="proposal-title">
                     {result.title}
                   </CardTitle>
+                  <CardDescription>
+                    Готовое коммерческое предложение
+                  </CardDescription>
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -584,17 +762,8 @@ ${result.conclusion}
                     {isExporting ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Экспортируем</>
                     ) : (
-                      <><Download className="h-4 w-4 mr-2" /> Скачать PDF</>
+                      <><Download className="h-4 w-4 mr-2" /> PDF</>
                     )}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsFullscreen(true)}
-                    data-testid="button-fullscreen"
-                  >
-                    <Maximize2 className="h-4 w-4 mr-2" />
-                    На весь экран
                   </Button>
                   <Button
                     variant="outline"
@@ -608,87 +777,75 @@ ${result.conclusion}
                       <><Copy className="h-4 w-4 mr-2" /> Копировать</>
                     )}
                   </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setIsFullscreen(true)}
+                    data-testid="button-fullscreen"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </CardHeader>
-              <CardContent>
+              <Separator />
+              <CardContent className="p-6">
                 <ScrollArea className="h-[600px] pr-4">
-                  <div className="space-y-8 pr-4 pl-2" data-testid="proposal-content" ref={pdfContentRef}>
-                    {/* Title */}
-                    <div data-pdf-section className="pb-2">
-                      <h1 style={{fontSize: '24px', fontWeight: 'bold', color: 'var(--foreground)', margin: 0}}>
-                        {result.title}
-                      </h1>
-                    </div>
-
-                    {/* Introduction */}
-                    <div data-pdf-section className="border-l-4 border-l-primary pl-6 py-2">
-                      <p className="text-foreground leading-relaxed text-base">
+                  <div ref={pdfContentRef} className="space-y-6" data-testid="proposal-content">
+                    <div data-pdf-section className="border-l-4 border-l-primary pl-4 py-2 bg-white dark:bg-background">
+                      <p className="text-muted-foreground leading-relaxed">
                         {result.introduction}
                       </p>
                     </div>
 
-                    {/* Problem Analysis Section */}
-                    <div data-pdf-section className="bg-gradient-to-r from-red-50 to-red-50/0 dark:from-red-950/20 dark:to-red-950/0 p-6 rounded-lg border border-red-200/50 dark:border-red-900/30">
-                      <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
-                        <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(254, 226, 226)', borderRadius: '8px', flexShrink: 0}}>
-                          <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
-                        </div>
-                        <h3 style={{fontWeight: 'bold', fontSize: '18px', margin: 0, display: 'flex', alignItems: 'center', height: '32px'}}>Анализ ситуации</h3>
+                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
+                      <div className="flex items-center gap-2 mb-3">
+                        <AlertCircle className="h-5 w-5 text-red-500" />
+                        <h3 className="font-semibold text-lg">Анализ ситуации</h3>
                       </div>
-                      <p className="text-foreground leading-relaxed">
+                      <p className="text-muted-foreground leading-relaxed">
                         {result.problemAnalysis}
                       </p>
                     </div>
 
-                    {/* Solution Section */}
-                    <div data-pdf-section className="bg-gradient-to-r from-blue-50 to-blue-50/0 dark:from-blue-950/20 dark:to-blue-950/0 p-6 rounded-lg border border-blue-200/50 dark:border-blue-900/30">
-                      <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
-                        <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(219, 234, 254)', borderRadius: '8px', flexShrink: 0}}>
-                          <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <h3 style={{fontWeight: 'bold', fontSize: '18px', margin: 0, display: 'flex', alignItems: 'center', height: '32px'}}>Наше решение</h3>
+                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
+                      <div className="flex items-center gap-2 mb-3">
+                        <TrendingUp className="h-5 w-5 text-blue-500" />
+                        <h3 className="font-semibold text-lg">Наше решение</h3>
                       </div>
-                      <p className="text-foreground leading-relaxed">
+                      <p className="text-muted-foreground leading-relaxed">
                         {result.solution}
                       </p>
                     </div>
 
-                    {/* Pricing Section */}
-                    <div data-pdf-section className="bg-gradient-to-r from-green-50 to-green-50/0 dark:from-green-950/20 dark:to-green-950/0 p-6 rounded-lg border border-green-200/50 dark:border-green-900/30">
-                      <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'}}>
-                        <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgb(220, 252, 231)', borderRadius: '8px', flexShrink: 0}}>
-                          <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
-                        </div>
-                        <h3 style={{fontWeight: 'bold', fontSize: '18px', margin: 0, display: 'flex', alignItems: 'center', height: '32px'}}>Стоимость</h3>
+                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
+                      <div className="flex items-center gap-2 mb-3">
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                        <h3 className="font-semibold text-lg">Стоимость</h3>
                       </div>
-                      <p className="text-foreground leading-relaxed font-medium">
+                      <p className="text-muted-foreground leading-relaxed font-medium">
                         {result.pricing}
                       </p>
                     </div>
 
-                    {/* Benefits Section */}
-                    <div data-pdf-section>
-                      <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px'}}>
-                        <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', backgroundColor: 'rgba(var(--primary), 0.1)', borderRadius: '8px', flexShrink: 0}}>
-                          <Sparkles className="h-5 w-5 text-primary" />
-                        </div>
-                        <h3 style={{fontWeight: 'bold', fontSize: '18px', margin: 0, display: 'flex', alignItems: 'center', height: '32px'}}>Ваши выгоды</h3>
+                    <div data-pdf-section className="bg-white dark:bg-background p-4 rounded-lg border">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Sparkles className="h-5 w-5 text-primary" />
+                        <h3 className="font-semibold text-lg">Ваши выгоды</h3>
                       </div>
-                      <div className="grid gap-4">
+                      <div className="grid gap-2">
                         {result.benefits.map((benefit, index) => (
-                          <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-accent/50 dark:bg-accent/10 hover:bg-accent/70 dark:hover:bg-accent/20 transition-colors">
-                            <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 'bold', fontSize: '14px', flexShrink: 0}}>
+                          <div key={index} className="flex items-start gap-3">
+                            <Badge variant="outline" className="shrink-0 mt-0.5">
                               {index + 1}
-                            </div>
-                            <p className="text-foreground leading-relaxed">{benefit}</p>
+                            </Badge>
+                            <p className="text-muted-foreground">{benefit}</p>
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    {/* Conclusion */}
-                    <div data-pdf-section className="border-l-4 border-l-primary bg-primary/5 dark:bg-primary/10 p-6 rounded-lg">
-                      <p className="text-foreground leading-relaxed font-medium italic">
+                    <div data-pdf-section className="bg-white dark:bg-background border-l-4 border-l-primary bg-primary/5 p-4 rounded-lg">
+                      <p className="text-muted-foreground leading-relaxed font-medium italic">
                         "{result.conclusion}"
                       </p>
                     </div>
@@ -699,17 +856,13 @@ ${result.conclusion}
           )}
 
           {!result && !proposalMutation.isPending && !proposalMutation.isError && (
-            <Card className="border-dashed h-full min-h-[400px]">
-              <CardContent className="h-full flex items-center justify-center p-12">
-                <div className="flex flex-col items-center gap-3 text-center">
-                  <div className="p-4 rounded-full bg-muted">
-                    <FileText className="h-8 w-8 text-muted-foreground" />
-                  </div>
+            <Card>
+              <CardContent className="p-12">
+                <div className="flex flex-col items-center gap-4 text-center text-muted-foreground">
+                  <FileText className="h-12 w-12" />
                   <div>
-                    <p className="font-medium text-lg">Коммерческое предложение</p>
-                    <p className="text-sm text-muted-foreground max-w-sm">
-                      Заполните данные о клиенте слева и нажмите кнопку для генерации персонализированного КП
-                    </p>
+                    <p className="font-medium text-foreground">Заполните форму слева</p>
+                    <p className="text-sm">и получите готовое КП за несколько секунд</p>
                   </div>
                 </div>
               </CardContent>

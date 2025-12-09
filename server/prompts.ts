@@ -241,12 +241,41 @@ ${dialogText}
   "benefits": ["выгода 1", "выгода 2", "выгода 3"],
   "conclusion": "заключение с призывом к действию"
 }`,
-    user: (data: { companyName: string; computerCount: number | string; serverCount: number | string; painPoints: string; mustMention?: string }) =>
-      `Создай коммерческое предложение для:
-Компания: ${data.companyName}
-Количество компьютеров: ${typeof data.computerCount === "string" ? data.computerCount : data.computerCount}
-Количество серверов: ${typeof data.serverCount === "string" ? data.serverCount : data.serverCount}
-Основные боли клиента: ${data.painPoints}${data.mustMention ? `\nОбязательно упомянуть в КП: ${data.mustMention}` : ""}`,
+    user: (data: { 
+      companyName: string; 
+      industry: string;
+      staffCount: number | string;
+      computerCount: number | string; 
+      serverCount: number | string; 
+      has1C: boolean;
+      painPoints: string[];
+      desiredBudget?: string;
+      keyGoal: string;
+    }) => {
+      const staffText = data.staffCount === "unknown" ? "не указано" : data.staffCount;
+      const computerText = data.computerCount === "unknown" ? "не указано" : data.computerCount;
+      const serverText = data.serverCount === "unknown" ? "не указано" : data.serverCount;
+      const budgetText = data.desiredBudget || "не указан";
+      
+      return `Создай коммерческое предложение для:
+
+ИНФОРМАЦИЯ О КОМПАНИИ:
+- Название: ${data.companyName}
+- Отрасль: ${data.industry}
+- Количество сотрудников: ${staffText}
+- Количество компьютеров: ${computerText}
+- Количество серверов: ${serverText}
+- Используют 1С: ${data.has1C ? "да" : "нет"}
+
+ТЕКУЩИЕ IT-ПРОБЛЕМЫ:
+${data.painPoints.map(p => `- ${p}`).join("\n")}
+
+БЮДЖЕТ: ${budgetText}
+
+КЛЮЧЕВАЯ ЦЕЛЬ КЛИЕНТА: ${data.keyGoal}
+
+Учти специфику отрасли "${data.industry}" при составлении КП. ${data.has1C ? "Особое внимание удели поддержке 1С, так как клиент использует эту систему." : ""}`;
+    },
   },
 
   // Sales Scripts Generator
