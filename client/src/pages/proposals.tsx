@@ -55,6 +55,7 @@ export default function Proposals() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [newPainPoint, setNewPainPoint] = useState("");
+  const [painPointsList, setPainPointsList] = useState<string[]>([]);
   const pdfContentRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<ProposalRequest>({
@@ -72,19 +73,20 @@ export default function Proposals() {
     },
   });
 
-  const painPoints = form.watch("painPoints");
-
   const addPainPoint = () => {
-    if (newPainPoint.trim()) {
-      const currentPoints = form.getValues("painPoints") || [];
-      form.setValue("painPoints", [...currentPoints, newPainPoint.trim()], { shouldValidate: true });
+    const trimmed = newPainPoint.trim();
+    if (trimmed) {
+      const updated = [...painPointsList, trimmed];
+      setPainPointsList(updated);
+      form.setValue("painPoints", updated, { shouldValidate: true });
       setNewPainPoint("");
     }
   };
 
   const removePainPoint = (index: number) => {
-    const currentPoints = form.getValues("painPoints") || [];
-    form.setValue("painPoints", currentPoints.filter((_, i) => i !== index), { shouldValidate: true });
+    const updated = painPointsList.filter((_, i) => i !== index);
+    setPainPointsList(updated);
+    form.setValue("painPoints", updated, { shouldValidate: true });
   };
 
   const proposalMutation = useMutation({
@@ -609,9 +611,9 @@ ${result.conclusion}
                               <Plus className="h-4 w-4" />
                             </Button>
                           </div>
-                          {painPoints.length > 0 && (
+                          {painPointsList.length > 0 && (
                             <div className="flex flex-wrap gap-2">
-                              {painPoints.map((point, index) => (
+                              {painPointsList.map((point, index) => (
                                 <Badge 
                                   key={index} 
                                   variant="secondary"
