@@ -14,10 +14,12 @@ import {
   scriptImprovementRequestSchema,
   trainingAnalysisRequestSchema,
   managerSchema,
+  DEFAULT_CHECKLIST_CONFIG,
   type CallAnalysisResult,
   type ProposalResult,
   type ScriptResult,
-  type TrainingAnalysisResult
+  type TrainingAnalysisResult,
+  type ChecklistConfig
 } from "@shared/schema";
 
 // Using gpt-4o model for reliability
@@ -35,18 +37,18 @@ function parseJsonSafe<T>(content: string | null, defaultValue: T): T {
   }
 }
 
-const defaultCallAnalysis: CallAnalysisResult = {
-  checklist: {
-    greeting: { passed: false, comment: "" },
-    needsIdentification: { passed: false, comment: "" },
-    serverNeeds: { passed: false, comment: "" },
-    objectionHandling: { passed: false, comment: "" },
-    closingAttempt: { passed: false, comment: "" },
-  },
-  score: 5,
-  feedback: "Не удалось полностью проанализировать диалог. Попробуйте ещё раз.",
-  strengths: ["Диалог был загружен для анализа"],
-  improvements: ["Предоставьте более подробный диалог для точного анализа"],
+const createDefaultCallAnalysis = (checklistConfig: ChecklistConfig[]): CallAnalysisResult => {
+  const checklist: Record<string, { passed: boolean; comment: string }> = {};
+  for (const item of checklistConfig) {
+    checklist[item.key] = { passed: false, comment: "" };
+  }
+  return {
+    checklist,
+    score: 5,
+    feedback: "Не удалось полностью проанализировать диалог. Попробуйте ещё раз.",
+    strengths: ["Диалог был загружен для анализа"],
+    improvements: ["Предоставьте более подробный диалог для точного анализа"],
+  };
 };
 
 const defaultProposal: ProposalResult = {
@@ -95,7 +97,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error.format() });
       }
 
-      const { content } = parsed.data;
+      const { content, customChecklist } = parsed.data;
+      const checklistConfig = customChecklist && customChecklist.length > 0 
+        ? customChecklist 
+        : DEFAULT_CHECKLIST_CONFIG;
+      
+      const defaultCallAnalysis = createDefaultCallAnalysis(checklistConfig);
       
       if (content.length > 50000) {
         return res.status(400).json({ error: "Content too long. Maximum 50,000 characters." });
@@ -104,7 +111,7 @@ export async function registerRoutes(
       const response = await openai.chat.completions.create({
         model: "gpt-4.1",
         messages: [
-          { role: "system", content: PROMPTS.callAnalysis.system },
+          { role: "system", content: PROMPTS.callAnalysis.system(checklistConfig) },
           { role: "user", content: PROMPTS.callAnalysis.user(content) },
         ],
         max_completion_tokens: 3000,
@@ -141,14 +148,14 @@ export async function registerRoutes(
         return { passed: false, comment: "" };
       };
 
+      // Build checklist dynamically based on config
+      const checklist: Record<string, { passed: boolean; comment: string }> = {};
+      for (const item of checklistConfig) {
+        checklist[item.key] = parseChecklistItem(rawResult.checklist?.[item.key]);
+      }
+
       const result: CallAnalysisResult = {
-        checklist: {
-          greeting: parseChecklistItem(rawResult.checklist?.greeting),
-          needsIdentification: parseChecklistItem(rawResult.checklist?.needsIdentification),
-          serverNeeds: parseChecklistItem(rawResult.checklist?.serverNeeds),
-          objectionHandling: parseChecklistItem(rawResult.checklist?.objectionHandling),
-          closingAttempt: parseChecklistItem(rawResult.checklist?.closingAttempt),
-        },
+        checklist,
         score: Math.max(1, Math.min(10, Number(rawResult.score) || 5)),
         feedback: String(rawResult.feedback || defaultCallAnalysis.feedback),
         strengths: Array.isArray(rawResult.strengths) ? rawResult.strengths.map(String) : defaultCallAnalysis.strengths,

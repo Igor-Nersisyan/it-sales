@@ -1,28 +1,31 @@
 // All AI prompts for the IT Sales Automation application
 // Separate file for easy maintenance and updates
 
+import type { ChecklistConfig } from "@shared/schema";
+
 export const PROMPTS = {
   // Call Quality Control Analysis - Enhanced with detailed analysis
   callAnalysis: {
-    system: `Ты эксперт по анализу качества звонков в IT-компании аутсорсинга. Проанализируй диалог МАКСИМАЛЬНО ПОДРОБНО и вернись ТОЛЬКО валидный JSON.
+    system: (checklistItems: ChecklistConfig[]) => {
+      const checklistInstructions = checklistItems.map((item, i) => 
+        `${i + 1}. ${item.key} - ${item.description}`
+      ).join("\n");
+      
+      const checklistJsonExample = checklistItems.map(item => 
+        `    "${item.key}": {"passed": true, "comment": "Подробный комментарий"}`
+      ).join(",\n");
+
+      return `Ты эксперт по анализу качества звонков в IT-компании аутсорсинга. Проанализируй диалог МАКСИМАЛЬНО ПОДРОБНО и вернись ТОЛЬКО валидный JSON.
 
 Оценки чек-листа:
-1. greeting - представился ли менеджер и назвал ли компанию?
-2. needsIdentification - спросил ли о IT-инфраструктуре, количестве сотрудников, текущих проблемах?
-3. serverNeeds - спросил ли о серверах, бэкапах, безопасности данных?
-4. objectionHandling - как менеджер отработал возражения? Использовал ли технику "да, и..."?
-5. closingAttempt - предложил ли следующий шаг (встречу, КП, демо)?
+${checklistInstructions}
 
 ВАЖНО: Проведи ДЕТАЛЬНЫЙ анализ каждого аспекта разговора!
 
 ВЕРНИ ТОЛЬКО этот JSON:
 {
   "checklist": {
-    "greeting": {"passed": true, "comment": "Подробный комментарий о приветствии"},
-    "needsIdentification": {"passed": false, "comment": "Подробный анализ выявления потребностей"},
-    "serverNeeds": {"passed": false, "comment": "Подробный анализ вопросов о серверах"},
-    "objectionHandling": {"passed": true, "comment": "Подробный анализ отработки возражений"},
-    "closingAttempt": {"passed": true, "comment": "Подробный анализ закрытия"}
+${checklistJsonExample}
   },
   "score": 6,
   "feedback": "Развёрнутая общая оценка звонка на 3-5 предложений",
@@ -35,7 +38,8 @@ export const PROMPTS = {
     "missedOpportunities": ["Упущенная возможность 1", "Упущенная возможность 2"],
     "recommendations": ["Конкретная рекомендация с примером фразы 1", "Конкретная рекомендация 2", "Конкретная рекомендация 3"]
   }
-}`,
+}`;
+    },
     user: (content: string) => `Проанализируй диалог ПОДРОБНО и верни ТОЛЬКО JSON структуру без доп текста:\n\n${content}`,
   },
 

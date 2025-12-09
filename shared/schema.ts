@@ -1,9 +1,29 @@
 import { z } from "zod";
 
+// Custom Checklist Configuration Types
+export interface ChecklistConfig {
+  key: string;
+  label: string;
+  description: string;
+}
+
+export const DEFAULT_CHECKLIST_CONFIG: ChecklistConfig[] = [
+  { key: "greeting", label: "Приветствие и представление", description: "представился ли менеджер и назвал ли компанию" },
+  { key: "needsIdentification", label: "Выявление потребностей клиента", description: "спросил ли о IT-инфраструктуре, количестве сотрудников, текущих проблемах" },
+  { key: "serverNeeds", label: "Уточнение потребности в серверах", description: "спросил ли о серверах, бэкапах, безопасности данных" },
+  { key: "objectionHandling", label: "Отработка возражений", description: "как менеджер отработал возражения" },
+  { key: "closingAttempt", label: "Попытка закрытия сделки", description: "предложил ли следующий шаг (встречу, КП, демо)" },
+];
+
 // Call Analysis Types
 export const callAnalysisRequestSchema = z.object({
   content: z.string().min(1, "Content is required"),
   type: z.enum(["text", "audio"]),
+  customChecklist: z.array(z.object({
+    key: z.string(),
+    label: z.string(),
+    description: z.string(),
+  })).optional(),
 });
 
 export type CallAnalysisRequest = z.infer<typeof callAnalysisRequestSchema>;
@@ -14,13 +34,7 @@ export interface ChecklistItem {
 }
 
 export interface CallAnalysisResult {
-  checklist: {
-    greeting: ChecklistItem;
-    needsIdentification: ChecklistItem;
-    serverNeeds: ChecklistItem;
-    objectionHandling: ChecklistItem;
-    closingAttempt: ChecklistItem;
-  };
+  checklist: Record<string, ChecklistItem>;
   score: number;
   feedback: string;
   strengths: string[];
