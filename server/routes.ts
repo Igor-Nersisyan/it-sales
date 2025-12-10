@@ -233,7 +233,7 @@ export async function registerRoutes(
           { role: "system", content: PROMPTS.proposalGeneration.system },
           { role: "user", content: PROMPTS.proposalGeneration.user(parsed.data) },
         ],
-        max_completion_tokens: 3000,
+        max_completion_tokens: 5000,
       });
 
       const gptContent = response.choices[0]?.message?.content;

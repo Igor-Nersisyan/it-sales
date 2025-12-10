@@ -59,6 +59,7 @@ export default function Proposals() {
   const [newPainPoint, setNewPainPoint] = useState("");
   const [painPointsList, setPainPointsList] = useState<string[]>([]);
   const pdfContentRef = useRef<HTMLDivElement>(null);
+  const formalDocRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<ProposalRequest>({
     resolver: zodResolver(proposalRequestSchema),
@@ -108,41 +109,7 @@ export default function Proposals() {
   const copyToClipboard = () => {
     if (!result) return;
     
-    const text = `
-${result.slide1_title}
-${result.slide1_subtitle}
-
-ГЛАВНАЯ ВЫГОДА
-${result.slide2_main_benefit}
-
-РАСЧЁТ ЭКОНОМИИ
-${result.slide2_savings_calculation}
-
-АНАЛИЗ ПРОБЛЕМ
-${result.slide3_pain_analysis.map((p, i) => `${i + 1}. ${p}`).join("\n")}
-
-РЕКОМЕНДУЕМЫЙ ПАКЕТ: ${result.slide4_recommended_package}
-${result.slide4_package_reason}
-
-СТОИМОСТЬ
-${result.slide4_monthly_cost} в месяц
-${result.slide4_yearly_cost} в год
-${result.slide4_crm_options ? `CRM: ${result.slide4_crm_options}` : ""}
-
-ЭТАПЫ ВНЕДРЕНИЯ
-${result.slide5_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
-
-БОНУСЫ
-${result.slide6_bonuses.map((b, i) => `• ${b}`).join("\n")}
-
-ГАРАНТИИ
-${result.slide6_guarantees.map((g, i) => `• ${g}`).join("\n")}
-
-${result.slide7_cta}
-
-СЛЕДУЮЩИЕ ШАГИ
-${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
-    `.trim();
+    const text = result.formal_document || "";
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -154,7 +121,7 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
   };
 
   const exportToPdf = async () => {
-    if (!result || !pdfContentRef.current) return;
+    if (!result || !formalDocRef.current) return;
     
     try {
       setIsExporting(true);
@@ -171,70 +138,58 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
       const contentWidth = pageWidth - margin * 2;
       const maxContentHeight = pageHeight - margin * 2;
       
+      const canvas = await html2canvas(formalDocRef.current, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+      
+      const imgData = canvas.toDataURL("image/png");
+      const imgWidth = contentWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
       let currentY = margin;
       
-      const sections = pdfContentRef.current.querySelectorAll('[data-pdf-section]');
-      
-      for (let i = 0; i < sections.length; i++) {
-        const section = sections[i] as HTMLElement;
+      if (imgHeight > maxContentHeight) {
+        let remainingHeight = imgHeight;
+        let sourceY = 0;
         
-        const canvas = await html2canvas(section, {
-          scale: 2,
-          backgroundColor: "#ffffff",
-          logging: false,
-        });
-        
-        const imgData = canvas.toDataURL("image/png");
-        const imgWidth = contentWidth;
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        
-        if (currentY + imgHeight > pageHeight - margin && currentY > margin) {
-          pdf.addPage();
-          currentY = margin;
-        }
-        
-        if (imgHeight > maxContentHeight) {
-          let remainingHeight = imgHeight;
-          let sourceY = 0;
+        while (remainingHeight > 0) {
+          const availableHeight = currentY === margin ? maxContentHeight : pageHeight - margin - currentY;
+          const heightToDraw = Math.min(remainingHeight, availableHeight);
           
-          while (remainingHeight > 0) {
-            const availableHeight = currentY === margin ? maxContentHeight : pageHeight - margin - currentY;
-            const heightToDraw = Math.min(remainingHeight, availableHeight);
+          const tempCanvas = document.createElement('canvas');
+          const tempCtx = tempCanvas.getContext('2d');
+          const sourceHeightPx = (heightToDraw / imgHeight) * canvas.height;
+          const sourceYPx = (sourceY / imgHeight) * canvas.height;
+          
+          tempCanvas.width = canvas.width;
+          tempCanvas.height = sourceHeightPx;
+          
+          if (tempCtx) {
+            tempCtx.drawImage(
+              canvas,
+              0, sourceYPx,
+              canvas.width, sourceHeightPx,
+              0, 0,
+              canvas.width, sourceHeightPx
+            );
             
-            const tempCanvas = document.createElement('canvas');
-            const tempCtx = tempCanvas.getContext('2d');
-            const sourceHeightPx = (heightToDraw / imgHeight) * canvas.height;
-            const sourceYPx = (sourceY / imgHeight) * canvas.height;
-            
-            tempCanvas.width = canvas.width;
-            tempCanvas.height = sourceHeightPx;
-            
-            if (tempCtx) {
-              tempCtx.drawImage(
-                canvas,
-                0, sourceYPx,
-                canvas.width, sourceHeightPx,
-                0, 0,
-                canvas.width, sourceHeightPx
-              );
-              
-              const tempImgData = tempCanvas.toDataURL("image/png");
-              pdf.addImage(tempImgData, "PNG", margin, currentY, imgWidth, heightToDraw);
-            }
-            
-            remainingHeight -= heightToDraw;
-            sourceY += heightToDraw;
-            currentY += heightToDraw;
-            
-            if (remainingHeight > 0) {
-              pdf.addPage();
-              currentY = margin;
-            }
+            const tempImgData = tempCanvas.toDataURL("image/png");
+            pdf.addImage(tempImgData, "PNG", margin, currentY, imgWidth, heightToDraw);
           }
-        } else {
-          pdf.addImage(imgData, "PNG", margin, currentY, imgWidth, imgHeight);
-          currentY += imgHeight + 8;
+          
+          remainingHeight -= heightToDraw;
+          sourceY += heightToDraw;
+          currentY += heightToDraw;
+          
+          if (remainingHeight > 0) {
+            pdf.addPage();
+            currentY = margin;
+          }
         }
+      } else {
+        pdf.addImage(imgData, "PNG", margin, currentY, imgWidth, imgHeight);
       }
       
       const fileName = `КП_${result.slide1_title.replace(/[^а-яА-Я0-9]/g, "_")}_${new Date().toLocaleDateString().replace(/\//g, "-")}.pdf`;
@@ -428,6 +383,28 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                         <p className="text-foreground">{step}</p>
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                <Separator className="my-6" />
+
+                <div className="p-6 rounded-lg border-2 border-primary/20">
+                  <div className="flex items-center gap-3 mb-4">
+                    <FileText className="h-6 w-6 text-primary" />
+                    <h3 className="font-bold text-xl text-foreground m-0">Официальное коммерческое предложение</h3>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Этот документ будет экспортирован в PDF
+                  </p>
+                  <div 
+                    ref={formalDocRef}
+                    className="bg-white p-8 rounded border text-black font-serif leading-relaxed"
+                    style={{ fontFamily: 'Times New Roman, serif' }}
+                    data-testid="formal-document-fullscreen"
+                  >
+                    <div className="whitespace-pre-wrap text-sm">
+                      {result.formal_document}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1029,6 +1006,28 @@ ${result.slide7_next_steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
                             <span style={{ verticalAlign: 'middle' }}>{step}</span>
                           </p>
                         ))}
+                      </div>
+                    </div>
+
+                    <Separator className="my-6" />
+
+                    <div className="bg-white dark:bg-background p-6 rounded-lg border-2 border-primary/20">
+                      <div className="flex items-center gap-3 mb-4">
+                        <FileText className="h-6 w-6 text-primary" />
+                        <h3 className="font-bold text-xl text-foreground">Официальное коммерческое предложение</h3>
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Этот документ будет экспортирован в PDF
+                      </p>
+                      <div 
+                        ref={formalDocRef} 
+                        className="bg-white p-8 rounded border text-black font-serif leading-relaxed"
+                        style={{ fontFamily: 'Times New Roman, serif' }}
+                        data-testid="formal-document"
+                      >
+                        <div className="whitespace-pre-wrap text-sm">
+                          {result.formal_document}
+                        </div>
                       </div>
                     </div>
                   </div>
