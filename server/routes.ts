@@ -67,6 +67,7 @@ const defaultProposal: ProposalResult = {
   slide6_guarantees: ["SLA 99.5%", "Время реакции до 15 минут"],
   slide7_cta: "Свяжитесь с нами для обсуждения деталей!",
   slide7_next_steps: ["Позвоните нам", "Оставьте заявку на сайте"],
+  formal_document: "Коммерческое предложение будет сформировано после заполнения всех данных.",
 };
 
 const defaultScript: ScriptResult = {
@@ -265,6 +266,7 @@ export async function registerRoutes(
         slide6_guarantees: Array.isArray(rawResult.slide6_guarantees) ? rawResult.slide6_guarantees.map(String) : defaultProposal.slide6_guarantees,
         slide7_cta: String(rawResult.slide7_cta || defaultProposal.slide7_cta),
         slide7_next_steps: Array.isArray(rawResult.slide7_next_steps) ? rawResult.slide7_next_steps.map(String) : defaultProposal.slide7_next_steps,
+        formal_document: String(rawResult.formal_document || defaultProposal.formal_document),
       };
 
       res.json(result);

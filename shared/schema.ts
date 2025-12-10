@@ -93,6 +93,7 @@ export interface ProposalResult {
   slide6_guarantees: string[];
   slide7_cta: string;
   slide7_next_steps: string[];
+  formal_document: string;
 }
 
 // Sales Scripts Types
