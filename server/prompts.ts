@@ -384,6 +384,13 @@ ${dialogText}
       };
       const crmText = crmLabels[data.crmUsed] || data.crmUsed;
       
+      const moscowDate = new Date().toLocaleDateString('ru-RU', { 
+        timeZone: 'Europe/Moscow',
+        day: '2-digit',
+        month: 'long', 
+        year: 'numeric'
+      });
+      
       return `Создай коммерческое предложение для:
 
 ИНФОРМАЦИЯ О КОМПАНИИ:
@@ -402,7 +409,11 @@ ${data.painPoints.map(p => `- ${p}`).join("\n")}
 
 КЛЮЧЕВАЯ ЦЕЛЬ КЛИЕНТА: ${data.keyGoal}
 
-Учти специфику отрасли "${data.industry}" при составлении КП. ${data.has1C ? "Особое внимание удели поддержке 1С, так как клиент использует эту систему." : ""} ${data.crmUsed !== "нет" ? `Клиент использует ${crmText}, учти это при формировании решения.` : ""}`;
+ТЕКУЩАЯ ДАТА (по МСК): ${moscowDate}
+
+Учти специфику отрасли "${data.industry}" при составлении КП. ${data.has1C ? "Особое внимание удели поддержке 1С, так как клиент использует эту систему." : ""} ${data.crmUsed !== "нет" ? `Клиент использует ${crmText}, учти это при формировании решения.` : ""}
+
+ВАЖНО: В formal_document используй текущую дату "${moscowDate}" в шапке документа.`;
     },
   },
 
