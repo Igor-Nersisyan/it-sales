@@ -22,8 +22,15 @@ import {
   type ChecklistConfig
 } from "@shared/schema";
 
-// Using gpt-4o model for reliability
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// Using OpenRouter as AI provider
+const openai = new OpenAI({
+  apiKey: process.env.OPENROUTER_API_KEY_UII,
+  baseURL: "https://openrouter.ai/api/v1",
+  defaultHeaders: {
+    "HTTP-Referer": "https://replit.com",
+    "X-Title": "IT Sales Automation Dashboard",
+  },
+});
 
 // AssemblyAI client for audio transcription with speaker diarization
 const assemblyai = new AssemblyAI({ apiKey: process.env.assemblyai_api_key || process.env.assemblyai_api_ley });
@@ -118,7 +125,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.callAnalysis.system(checklistConfig) },
           { role: "user", content: PROMPTS.callAnalysis.user(content) },
@@ -199,7 +206,7 @@ export async function registerRoutes(
       const { question, transcript, analysisResult } = parsed.data;
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.analysisChat.system },
           { role: "user", content: PROMPTS.analysisChat.user(question, transcript, analysisResult) },
@@ -228,7 +235,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.proposalGeneration.system },
           { role: "user", content: PROMPTS.proposalGeneration.user(parsed.data) },
@@ -309,7 +316,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.scriptGeneration.system },
           { role: "user", content: userPrompt },
@@ -390,7 +397,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
@@ -496,7 +503,7 @@ export async function registerRoutes(
       }
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.speakerIdentification.system },
           { role: "user", content: PROMPTS.speakerIdentification.user(transcript) },
@@ -651,7 +658,7 @@ export async function registerRoutes(
 
       // Get client response
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: openaiMessages,
         max_completion_tokens: 500,
       });
@@ -668,7 +675,7 @@ export async function registerRoutes(
           ];
 
           const errorResponse = await openai.chat.completions.create({
-            model: "gpt-4.1",
+            model: "openai/gpt-4.1",
             messages: errorAnalysisMessages,
             max_completion_tokens: 500,
           });
@@ -708,7 +715,7 @@ export async function registerRoutes(
       const { messages, level, managerName } = parsed.data;
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.trainingAnalysis.system },
           { role: "user", content: PROMPTS.trainingAnalysis.user(messages, level) },
@@ -787,7 +794,7 @@ export async function registerRoutes(
       }).join("\n");
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4.1",
+        model: "openai/gpt-4.1",
         messages: [
           { role: "system", content: PROMPTS.trainingAnalysis.system },
           { role: "user", content: PROMPTS.trainingAnalysis.userVoice(dialogText, level, duration) },
